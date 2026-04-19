@@ -1,0 +1,33 @@
+{
+  "fabTitle": "U-Prevent Infused: plak labwaarden",
+  "modalTitle": "Plak labwaarden of anamnese",
+  "intro": "Plak hieronder een stuk tekst (lab, anamnese, brief). De extensie zoekt automatisch leeftijd, geslacht, roken, bloeddruk en cholesterol en stelt voor wat ingevuld zal worden.",
+  "placeholder": "Plak hier de tekst…\nVoorbeeld:\nDhr. Jansen, geb. 14-03-1962, niet-roker.\nRR 142/86. Chol totaal 5,8 mmol/L, HDL 1,1 mmol/L, LDL 3,9 mmol/L.",
+  "btnPasteClipboard": "Uit klembord plakken",
+  "btnAnalyse": "Analyseer",
+  "btnFill": "Vul alles in",
+  "btnClose": "Sluiten",
+  "btnCancel": "Annuleren",
+  "previewTitle": "Voorstel",
+  "previewHint": "Vink uit wat je niet wilt overnemen.",
+  "noResults": "Geen herkenbare waarden gevonden. Pas de tekst aan en probeer opnieuw.",
+  "outOfRange": "Buiten het toegestane bereik",
+  "filledToast": "{n} velden ingevuld.",
+  "skippedToast": "Niet ingevuld: {fields}.",
+  "fields": {
+    "age": "Leeftijd",
+    "sex": "Geslacht",
+    "isSmoking": "Roken",
+    "sbp": "Systolische bloeddruk",
+    "cholUnit": "Cholesterol-eenheid",
+    "totalCholesterol": "Totaal cholesterol",
+    "hdlCholesterol": "HDL-cholesterol",
+    "ldlCholesterol": "LDL-cholesterol"
+  },
+  "values": {
+    "male": "Man",
+    "female": "Vrouw",
+    "smokerTrue": "Ja",
+    "smokerFalse": "Nee"
+  }
+}

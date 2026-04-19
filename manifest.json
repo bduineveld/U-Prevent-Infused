@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "U-Prevent Infused",
+  "version": "0.1.0",
+  "description": "Plak labwaarden of anamnese in de SCORE2-calculator: de extensie herkent de waarden en vult ze in 1 klik in.",
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "U-Prevent Infused",
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
+    }
+  },
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "permissions": ["activeTab", "scripting", "clipboardRead"],
+  "host_permissions": [
+    "https://u-prevent.nl/*",
+    "https://u-prevent.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://u-prevent.nl/calculators/score2*",
+        "https://u-prevent.com/calculators/score2*"
+      ],
+      "js": [
+        "src/parser/patterns.js",
+        "src/parser/parser.js",
+        "src/content/angular-fill.js",
+        "src/content/content.js"
+      ],
+      "css": ["src/content/content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["icons/48.png", "icons/128.png", "src/i18n/nl.json", "src/i18n/en.json"],
+      "matches": ["https://u-prevent.nl/*", "https://u-prevent.com/*"]
+    }
+  ]
+}

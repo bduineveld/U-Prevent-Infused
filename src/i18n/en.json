@@ -1,0 +1,33 @@
+{
+  "fabTitle": "U-Prevent Infused: paste lab values",
+  "modalTitle": "Paste lab values or history",
+  "intro": "Paste any text (lab report, history, letter). The extension picks up age, sex, smoking, blood pressure and cholesterol, then proposes what to fill in.",
+  "placeholder": "Paste the text here…\nExample:\nMr. Smith, DOB 14-03-1962, non-smoker.\nBP 142/86. Total chol 5.8 mmol/L, HDL 1.1 mmol/L, LDL 3.9 mmol/L.",
+  "btnPasteClipboard": "Paste from clipboard",
+  "btnAnalyse": "Analyse",
+  "btnFill": "Fill all",
+  "btnClose": "Close",
+  "btnCancel": "Cancel",
+  "previewTitle": "Suggestions",
+  "previewHint": "Uncheck anything you do not want to apply.",
+  "noResults": "No recognisable values found. Adjust the text and try again.",
+  "outOfRange": "Outside the allowed range",
+  "filledToast": "Filled {n} fields.",
+  "skippedToast": "Not filled: {fields}.",
+  "fields": {
+    "age": "Age",
+    "sex": "Sex",
+    "isSmoking": "Smoking",
+    "sbp": "Systolic blood pressure",
+    "cholUnit": "Cholesterol unit",
+    "totalCholesterol": "Total cholesterol",
+    "hdlCholesterol": "HDL cholesterol",
+    "ldlCholesterol": "LDL cholesterol"
+  },
+  "values": {
+    "male": "Male",
+    "female": "Female",
+    "smokerTrue": "Yes",
+    "smokerFalse": "No"
+  }
+}
