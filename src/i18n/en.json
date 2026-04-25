@@ -15,6 +15,7 @@
   "filledToast": "Filled {n} fields.",
   "skippedToast": "Not filled: {fields}.",
   "fields": {
+    "riskRegion": "Geographic risk region",
     "age": "Age",
     "sex": "Sex",
     "isSmoking": "Smoking",
@@ -25,6 +26,10 @@
     "ldlCholesterol": "LDL cholesterol"
   },
   "values": {
+    "low": "Low risk",
+    "moderate": "Moderate risk",
+    "high": "High risk",
+    "veryHigh": "Very high risk",
     "male": "Male",
     "female": "Female",
     "smokerTrue": "Yes",

@@ -87,3 +87,34 @@ externe API-calls. De extensie slaat ook zelf geen tekst of waarden op.
 - Geen mg/dL <-> mmol/L conversie: in plaats daarvan wordt de juiste
   unit-toggle gezet.
 - Geen LLM-fallback (kan later toegevoegd worden voor zeer vrije tekst).
+
+## Bricks Infused integratie (CVRM)
+
+Wanneer **Bricks Infused** ook geïnstalleerd is, kan die via een nieuwe
+`CVRM`-snelkoppeling in de patiëntbalk een tekstblob met CVRM-relevante data
+(systolische / diastolische bloeddruk, en in de toekomst meer) automatisch naar
+deze extensie sturen. Bricks roept dan `uprevent.openAndFill` aan, wij openen
+de juiste calculator-pagina en het bestaande modal verschijnt direct
+voor-ingevuld.
+
+**Eenmalige setup (developer mode):**
+
+1. Laad beide extensies in `chrome://extensions`.
+2. Kopieer het ID van **U-Prevent Infused** en plak het in
+   `Bricks Infused/background.js` -> constante `UPREVENT_EXT_ID`.
+3. Kopieer het ID van **Bricks Infused** en plak het in
+   `U-Prevent Infused/manifest.json` -> `externally_connectable.ids`
+   (vervang `BRICKS_INFUSED_EXTENSION_ID_PLACEHOLDER`).
+4. Herlaad beide extensies.
+5. In Bricks Options: zet **U-Prevent CVRM integratie** aan.
+
+**Tip:** voor stabiele IDs tussen herinstallaties kun je een `"key"`-veld in
+beide `manifest.json`-bestanden toevoegen (gegenereerd uit de public key van de
+extensie). Voor productie via de Chrome Web Store zijn de IDs vanzelf stabiel.
+
+**Privacy / permissies:** geen extra Chrome-permissies nodig. De
+cross-extension communicatie loopt uitsluitend via `externally_connectable`
+(beide kanten moeten elkaars ID expliciet whitelisten) en wordt alleen
+getriggerd door een gebruikersklik op de CVRM-snelkoppeling. Er gaat geen
+patiëntdata over het netwerk; alleen de geselecteerde tekstblob wordt naar deze
+extensie gestuurd, die hem lokaal door de bestaande parser haalt.

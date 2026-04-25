@@ -105,3 +105,25 @@ textarea:focus {
 
 .popup-status.is-error { color: #b91c1c; }
 .popup-status.is-ok    { color: #047857; }
+
+.popup-links {
+  margin-top: 8px;
+  display: grid;
+  gap: 8px;
+}
+
+.popup-link {
+  display: block;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 10px;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1f2937;
+  background: #ffffff;
+}
+
+.popup-link:hover {
+  background: #f1f5f9;
+}

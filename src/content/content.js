@@ -63,6 +63,7 @@
   }
 
   function renderValue(field, value) {
+    if (field === "riskRegion") return t(`values.${value}`);
     if (field === "sex")        return t(`values.${value}`);
     if (field === "isSmoking")  return t(value ? "values.smokerTrue" : "values.smokerFalse");
     if (field === "cholUnit")   return value;
@@ -284,13 +285,23 @@
 
   // ---------- Boot ----------
 
+  // The SCORE2 page uses `data-cy` attributes on its inputs; we use them as
+  // a quick "form is hydrated" signal. Other calculators may not expose the
+  // exact same selectors, so we also fall back to a generic "any input
+  // rendered" check so the FAB still appears (and the parser still works).
+  function isFormReady() {
+    return !!document.querySelector(
+      'input[data-cy="ageField"], input[data-cy="sbpField"], form input, form select'
+    );
+  }
+
   function waitForForm(onReady) {
-    if (document.querySelector('input[data-cy="ageField"], input[data-cy="sbpField"]')) {
+    if (isFormReady()) {
       onReady();
       return;
     }
     const observer = new MutationObserver(() => {
-      if (document.querySelector('input[data-cy="ageField"], input[data-cy="sbpField"]')) {
+      if (isFormReady()) {
         observer.disconnect();
         onReady();
       }

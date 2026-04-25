@@ -15,6 +15,7 @@
   "filledToast": "{n} velden ingevuld.",
   "skippedToast": "Niet ingevuld: {fields}.",
   "fields": {
+    "riskRegion": "Risico van de geografische regio",
     "age": "Leeftijd",
     "sex": "Geslacht",
     "isSmoking": "Roken",
@@ -25,6 +26,10 @@
     "ldlCholesterol": "LDL-cholesterol"
   },
   "values": {
+    "low": "Laag risico",
+    "moderate": "Gematigd risico",
+    "high": "Hoog risico",
+    "veryHigh": "Zeer hoog risico",
     "male": "Man",
     "female": "Vrouw",
     "smokerTrue": "Ja",

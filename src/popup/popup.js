@@ -11,8 +11,8 @@
   const locale = url.includes("u-prevent.nl") ? "nl" : "en";
 
   const FALLBACK_NOT_SCORE2 = {
-    nl: "Open eerst https://u-prevent.nl/calculators/score2 in dit tabblad.",
-    en: "First open https://u-prevent.com/calculators/score2 in this tab."
+    nl: "Open een calculators-pagina via NL of EN.",
+    en: "Open a calculators page via NL or EN."
   };
 
   let strings = null;
@@ -36,6 +36,9 @@
   const pasteBtn   = document.getElementById("popup-paste");
   const fillBtn    = document.getElementById("popup-fill");
   const statusEl   = document.getElementById("popup-status");
+  const linksEl    = document.getElementById("popup-links");
+  const linkNlEl   = document.getElementById("popup-link-nl");
+  const linkEnEl   = document.getElementById("popup-link-en");
 
   titleEl.textContent    = "U-Prevent Infused";
   subtitleEl.textContent = t("modalTitle", "Paste lab values");
@@ -45,9 +48,16 @@
 
   if (!isOnScore2) {
     statusEl.textContent = FALLBACK_NOT_SCORE2[locale];
-    statusEl.classList.add("is-error");
     pasteBtn.disabled = true;
     fillBtn.disabled = true;
+    linksEl.hidden = false;
+    if (locale === "nl") {
+      linkNlEl.textContent = "Open NL calculators";
+      linkEnEl.textContent = "Open EN calculators";
+    } else {
+      linkNlEl.textContent = "Open NL calculators";
+      linkEnEl.textContent = "Open EN calculators";
+    }
     return;
   }
 
