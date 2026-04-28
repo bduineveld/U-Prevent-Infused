@@ -13,6 +13,8 @@
   "noResults": "Geen herkenbare waarden gevonden. Pas de tekst aan en probeer opnieuw.",
   "outOfRange": "Buiten het toegestane bereik",
   "filledToast": "{n} velden ingevuld.",
+  "filledToastSingular": "{n} veld ingevuld.",
+  "filledToastPlural": "{n} velden ingevuld.",
   "skippedToast": "Niet ingevuld: {fields}.",
   "fields": {
     "riskRegion": "Risico van de geografische regio",

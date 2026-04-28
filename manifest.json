@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "U-Prevent Infused",
-  "version": "0.2.0",
-  "version_name": "v0.2.0 26-04-2026",
+  "version": "0.2.1",
+  "version_name": "v0.2.1 28-04-2026",
   "description": "Plak labwaarden of anamnese in de SCORE2-calculator: de extensie herkent de waarden en vult ze in 1 klik in.",
   "icons": {
     "16": "icons/16.png",
@@ -23,7 +23,7 @@
   "background": {
     "service_worker": "src/background.js"
   },
-  "permissions": ["activeTab", "scripting", "clipboardRead", "tabs"],
+  "permissions": ["clipboardRead", "tabs"],
   "host_permissions": [
     "https://u-prevent.nl/*",
     "https://u-prevent.com/*"
@@ -37,20 +37,8 @@
   "content_scripts": [
     {
       "matches": [
-        "https://u-prevent.nl/calculators/score2*",
-        "https://u-prevent.nl/calculators/smart2Score*",
-        "https://u-prevent.nl/calculators/smartReach*",
-        "https://u-prevent.nl/calculators/score2Diabetes*",
-        "https://u-prevent.nl/calculators/dial2Model*",
-        "https://u-prevent.nl/calculators/score2OP*",
-        "https://u-prevent.nl/calculators/lifeCvd2*",
-        "https://u-prevent.com/calculators/score2*",
-        "https://u-prevent.com/calculators/smart2Score*",
-        "https://u-prevent.com/calculators/smartReach*",
-        "https://u-prevent.com/calculators/score2Diabetes*",
-        "https://u-prevent.com/calculators/dial2Model*",
-        "https://u-prevent.com/calculators/score2OP*",
-        "https://u-prevent.com/calculators/lifeCvd2*"
+        "https://u-prevent.nl/calculators*",
+        "https://u-prevent.com/calculators*"
       ],
       "js": [
         "src/parser/patterns.js",

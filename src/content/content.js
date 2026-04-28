@@ -23,6 +23,8 @@
       noResults: "Geen waarden gevonden.",
       outOfRange: "Buiten bereik",
       filledToast: "{n} velden ingevuld.",
+      filledToastSingular: "{n} veld ingevuld.",
+      filledToastPlural: "{n} velden ingevuld.",
       skippedToast: "Niet ingevuld: {fields}.",
       fields: { age: "Leeftijd", sex: "Geslacht", isSmoking: "Roken", sbp: "Systolische bloeddruk", cholUnit: "Eenheid", totalCholesterol: "Totaal", hdlCholesterol: "HDL", ldlCholesterol: "LDL" },
       values: { male: "Man", female: "Vrouw", smokerTrue: "Ja", smokerFalse: "Nee" }
@@ -42,6 +44,8 @@
       noResults: "No values found.",
       outOfRange: "Out of range",
       filledToast: "Filled {n} fields.",
+      filledToastSingular: "Filled {n} field.",
+      filledToastPlural: "Filled {n} fields.",
       skippedToast: "Not filled: {fields}.",
       fields: { age: "Age", sex: "Sex", isSmoking: "Smoking", sbp: "Systolic blood pressure", cholUnit: "Unit", totalCholesterol: "Total chol", hdlCholesterol: "HDL", ldlCholesterol: "LDL" },
       values: { male: "Male", female: "Female", smokerTrue: "Yes", smokerFalse: "No" }
@@ -274,7 +278,10 @@
   }
 
   function showToast(filled, skipped) {
-    const main = t("filledToast").replace("{n}", String(filled.length));
+    const count = filled.length;
+    const key = count === 1 ? "filledToastSingular" : "filledToastPlural";
+    const rawMain = t(key) !== key ? t(key) : t("filledToast");
+    const main = rawMain.replace("{n}", String(count));
     const skippedMsg = skipped.length
       ? " " + t("skippedToast").replace("{fields}", skipped.map((f) => t(`fields.${f}`)).join(", "))
       : "";

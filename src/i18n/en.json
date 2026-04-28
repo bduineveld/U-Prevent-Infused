@@ -13,6 +13,8 @@
   "noResults": "No recognisable values found. Adjust the text and try again.",
   "outOfRange": "Outside the allowed range",
   "filledToast": "Filled {n} fields.",
+  "filledToastSingular": "Filled {n} field.",
+  "filledToastPlural": "Filled {n} fields.",
   "skippedToast": "Not filled: {fields}.",
   "fields": {
     "riskRegion": "Geographic risk region",
