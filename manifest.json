@@ -30,8 +30,9 @@
   ],
   "externally_connectable": {
     "ids": [
-      "maggacdmiigkoockdjdekdkflfochgbl",
-      "ebannlcfcakhaekmbeogkphbijghepbe"
+      "ebannlcfcakhaekmbeogkphbijghepbe",
+      "hildbbpocdpacffenmahdicfmgiahobf",
+      "maggacdmiigkoockdjdekdkflfochgbl"
     ]
   },
   "content_scripts": [
