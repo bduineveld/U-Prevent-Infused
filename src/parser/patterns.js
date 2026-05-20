@@ -252,9 +252,10 @@
   // Positive: canonical phrases, label-form "Diabetes: ja", trailing "+", or a
   // bare "diabetes" / "DM2" / "T2DM" word. NEG is checked first by the parser.
   const RX_DIABETES_POS = /\b(?:diabetes\s*mellitus|type\s*[12]\s*diabetes|DM\s*[12]\b|T[12]DM|diabetisch|diabetes\s*[:=]\s*(?:ja|positief|wel|yes|\+)|(?:diabetes|DM\s*[12]?|T[12]DM)\s*\+|diabetes)/i;
-  const RX_CORONARY = /\b(?:coronairlijden|coronary\s+artery\s+disease|CAD|myocardinfarct|hartinfarct|NSTEMI|STEMI|PCI|CABG|AMI)\b/i;
-  const RX_CEREBRO = /\b(?:cerebrovasculair(?:\s+vaatlijden)?|CVA|TIA|beroerte|stroke|herseninfarct|hersenbloeding)\b/i;
-  const RX_PERIPHERAL = /\b(?:perifeer\s+(?:arterieel\s+)?vaatlijden|peripheral\s+artery\s+disease|PAV|etalagebenen|claudicatio\s+intermittens|claudicatio)\b/i;
+  // Aligned with U-Prevent tooltip definitions for cardiovascularDiseases.
+  const RX_CORONARY = /\b(?:coronairlijden|coronary\s+artery\s+disease|CAD|myocard(?:\s+)?infarct|hartinfarct|NSTEMI|STEMI|PCI|CABG|AMI|ACS|acuut\s+coronair\s+syndroom|coronaire\s+revascularisatie)\b/i;
+  const RX_CEREBRO = /\b(?:cerebrovasculair(?:\s+vaatlijden)?|CVA|TIA|beroerte|stroke|herseninfarct|hersenbloeding|amaurosis\s+fugax|(?:retina|netvlies)\s+infarct|retinainfarct|carotis(?:endarterectomie|chirurgie|stent)|carotid\s+(?:endarterectomy|surgery|stent)|\bCEA\b)\b/i;
+  const RX_PERIPHERAL = /\b(?:perifeer\s+(?:arterieel\s+)?vaatlijden|peripheral\s+artery\s+disease|PAV|etalagebenen|claudicatio\s+intermittens|claudicatio|enkel[-\s]?arm\s+index|ankle[-\s]?brachial(?:\s+index)?|\bABI\b|(?:femorale|popliteale|iliacale|perifeer)\s+(?:endarterië?ectomie|angioplastiek|stent(?:plaatsing)?)|perifere\s+(?:angioplastiek|revascularisatie|stent)|vasculaire\s+bypass(?:\s+been)?|beenamputatie|onderbeenamputatie)\b/i;
   const RX_REGION_NL = /\b(?:nederland|netherlands|holland)\b/i;
   const RX_REGION_NA = /\b(?:noord[-\s]?amerika|north\s+america|verenigde\s+staten|united\s+states|\bUSA\b|\bUS\b|canada)\b/i;
   const RX_REGION_WE = /\b(?:west[-\s]?europa|western\s+europe)\b/i;

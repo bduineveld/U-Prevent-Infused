@@ -3,6 +3,8 @@
 (function () {
   "use strict";
 
+  // ---------- DOM primitives ----------
+
   function setNativeValue(el, value) {
     if (!el) return false;
     const proto = el instanceof HTMLTextAreaElement
@@ -62,6 +64,8 @@
     return true;
   }
 
+  // ---------- value → data-cy maps ----------
+
   const RISK_REGION_CY = {
     veryHigh: "vhighInput",
     high: "highInput",
@@ -105,15 +109,6 @@
     other: "OtherInput"
   };
 
-  function setCvdCheckboxes(checkboxMap, list) {
-    const selected = Array.isArray(list) ? list : [list];
-    let ok = true;
-    for (const [key, dataCy] of Object.entries(checkboxMap)) {
-      if (!toggleCheckbox(dataCy, selected.includes(key))) ok = false;
-    }
-    return ok;
-  }
-
   const STATIN_TYPE_CY = {
     none: "No statinInput",
     atorvastatin: "AtorvastatinInput",
@@ -145,125 +140,87 @@
     3: "3Input"
   };
 
-  const sharedFillers = {
-    riskRegion:       (v) => clickRadio(RISK_REGION_CY[v] || RISK_REGION_CY.low),
-    age:              (v) => fillNumber("ageField", v),
-    sbp:              (v) => fillNumber("sbpField", v),
-    totalCholesterol: (v) => fillNumber("totalCholesterolField", v),
-    hdlCholesterol:   (v) => fillNumber("hdlCholesterolField", v),
-    ldlCholesterol:   (v) => fillNumber("ldlCholesterolField", v),
-    isSmoking:        (v) => setSwitch("isSmokingField", v),
-    sex:              (v) => clickRadio(v === "male" ? "MInput" : "FInput"),
-    cholUnit:         (v) => clickRadio(v === "mg/dL" ? "mg/dLInput" : "mmol/LInput")
-  };
+  function setCvdCheckboxes(checkboxMap, list) {
+    const selected = Array.isArray(list) ? list : [list];
+    let ok = true;
+    for (const [key, dataCy] of Object.entries(checkboxMap)) {
+      if (!toggleCheckbox(dataCy, selected.includes(key))) ok = false;
+    }
+    return ok;
+  }
 
-  const SCORE2_FILLERS = { ...sharedFillers };
+  // ---------- field categorisation ----------
+  // Fields whose data-cy is "<name>Field" follow a convention; only the field
+  // key needs to be listed. Calculator-specific behaviour overrides BASE later.
 
-  const SCORE2_OP_FILLERS = {
-    ...sharedFillers,
-    usingMediterraneanDiet: (v) => setSwitch("usingMediterraneanDietField", v),
-    stepCount: (v) => fillNumber("stepCountField", v),
-    diabetesDiagnosis: (v) => setSwitch("diabetesDiagnosisField", v),
-    statinType: (v) => clickRadio(STATIN_TYPE_CY[v] || STATIN_TYPE_CY.none),
-    statinDose: (v) => clickRadio(STATIN_DOSE_CY[v] || STATIN_DOSE_CY[Number(v)])
-  };
+  const NUMBER_FIELDS = [
+    "age", "ageDiabetes", "sbp", "stepCount",
+    "totalCholesterol", "hdlCholesterol", "ldlCholesterol",
+    "egfr", "crp", "hba1c", "creatinin",
+    "yearsSinceFirstDiagnosis", "bmi", "bmiHeight", "bmiWeight"
+  ];
 
-  const LIFE_CVD2_FILLERS = {
-    ...SCORE2_OP_FILLERS,
-    usingEze: (v) => setSwitch("usingEzeField", v),
-    usingBemp: (v) => setSwitch("usingBempField", v),
-    usingAnticoag: (v) => setSwitch("usingAnticoagField", v)
-  };
+  const SWITCH_FIELDS = [
+    "isSmoking", "usingMediterraneanDiet", "diabetesDiagnosis",
+    "heartFailure", "atrialFibrillation",
+    "usingEze", "usingBemp", "usingAnticoag", "usingGlp1", "usingSglt2",
+    "usingColchicine", "usingEPA",
+    "retinopathy", "insulin"
+  ];
 
-  const SCORE2_DIABETES_FILLERS = {
-    ...sharedFillers,
-    ageDiabetes: (v) => fillNumber("ageDiabetesField", v),
-    usingMediterraneanDiet: (v) => setSwitch("usingMediterraneanDietField", v),
-    stepCount: (v) => fillNumber("stepCountField", v),
-    egfr: (v) => fillNumber("egfrField", v),
-    hba1c: (v) => fillNumber("hba1cField", v),
-    hba1cUnit: (v) => fillSelect("hba1cUnit", v),
-    statinType: (v) => clickRadio(STATIN_TYPE_CY[v] || STATIN_TYPE_CY.none),
-    statinDose: (v) => clickRadio(STATIN_DOSE_CY[v] || STATIN_DOSE_CY[Number(v)]),
-    usingEze: (v) => setSwitch("usingEzeField", v),
-    usingBemp: (v) => setSwitch("usingBempField", v),
-    pcsk9: (v) => clickRadio(PCSK9_CY[v] || PCSK9_CY.none),
-    usingAnticoag: (v) => setSwitch("usingAnticoagField", v),
-    usingGlp1: (v) => setSwitch("usingGlp1Field", v),
-    usingSglt2: (v) => setSwitch("usingSglt2Field", v)
-  };
+  const SELECT_FIELDS = { hba1cUnit: "hba1cUnit", creatininUnit: "creatininUnit" };
 
-  const DIAL2_FILLERS = {
-    ...SCORE2_DIABETES_FILLERS,
-    riskRegion: (v) => clickRadio(RISK_REGION_DIAL2_CY[v] || RISK_REGION_DIAL2_CY.low),
-    dial2Version: (v) => clickRadio(DIAL2_VERSION_CY[v] || DIAL2_VERSION_CY.core),
-    retinopathy: (v) => setSwitch("retinopathyField", v),
-    insulin: (v) => setSwitch("insulinField", v),
-    albuminuria: (v) => clickRadio(ALBUMINURIA_CY[v] || ALBUMINURIA_CY.none),
-    bmiChoice: (v) => clickRadio(v === "calculate" ? "calculateInput" : "directInput"),
-    bmiHeight: (v) => fillNumber("bmiHeightField", v),
-    bmiWeight: (v) => fillNumber("bmiWeightField", v),
-    bmi: (v) => fillNumber("bmiField", v)
-  };
+  function buildBaseFillers() {
+    const f = {};
+    for (const k of NUMBER_FIELDS) f[k] = (v) => fillNumber(`${k}Field`, v);
+    for (const k of SWITCH_FIELDS) f[k] = (v) => setSwitch(`${k}Field`, v);
+    for (const [k, dataCy] of Object.entries(SELECT_FIELDS)) {
+      f[k] = (v) => fillSelect(dataCy, v);
+    }
 
-  const SMART2_FILLERS = {
-    ...sharedFillers,
-    usingMediterraneanDiet: (v) => setSwitch("usingMediterraneanDietField", v),
-    stepCount:              (v) => fillNumber("stepCountField", v),
-    yearsSinceFirstDiagnosis: (v) => fillNumber("yearsSinceFirstDiagnosisField", v),
-    cardiovascularDiseases: (v) => setCvdCheckboxes(CVD_CHECKBOX_CY, v),
-    diabetesDiagnosis: (v) => setSwitch("diabetesDiagnosisField", v),
-    egfr: (v) => fillNumber("egfrField", v),
-    crp: (v) => fillNumber("crpField", v),
-    hba1c: (v) => fillNumber("hba1cField", v),
-    hba1cUnit: (v) => fillSelect("hba1cUnit", v),
-    statinType: (v) => clickRadio(STATIN_TYPE_CY[v] || STATIN_TYPE_CY.none),
-    statinDose: (v) => clickRadio(STATIN_DOSE_CY[v] || STATIN_DOSE_CY[Number(v)]),
-    usingEze: (v) => setSwitch("usingEzeField", v),
-    usingBemp: (v) => setSwitch("usingBempField", v),
-    pcsk9: (v) => clickRadio(PCSK9_CY[v] || PCSK9_CY.none),
-    usingAnticoag: (v) => clickRadio(ANTICOAG_CY[v] ?? ANTICOAG_CY[0]),
-    usingColchicine: (v) => setSwitch("usingColchicineField", v),
-    usingEPA: (v) => setSwitch("usingEPAField", v)
-  };
+    f.sex          = (v) => clickRadio(v === "male" ? "MInput" : "FInput");
+    f.cholUnit     = (v) => clickRadio(v === "mg/dL" ? "mg/dLInput" : "mmol/LInput");
+    f.riskRegion   = (v) => clickRadio(RISK_REGION_CY[v] || RISK_REGION_CY.low);
+    f.region       = (v) => clickRadio(REGION_CY[v] || REGION_CY.other);
+    f.statinType   = (v) => clickRadio(STATIN_TYPE_CY[v] || STATIN_TYPE_CY.none);
+    f.statinDose   = (v) => clickRadio(STATIN_DOSE_CY[v] || STATIN_DOSE_CY[Number(v)]);
+    f.pcsk9        = (v) => clickRadio(PCSK9_CY[v] || PCSK9_CY.none);
+    f.cardiovascularDiseases = (v) => setCvdCheckboxes(CVD_CHECKBOX_CY, v);
 
-  const SMART_REACH_FILLERS = {
-    sex:              (v) => clickRadio(v === "male" ? "MInput" : "FInput"),
-    age:              (v) => fillNumber("ageField", v),
-    region:           (v) => clickRadio(REGION_CY[v] || REGION_CY.other),
-    isSmoking:        (v) => setSwitch("isSmokingField", v),
-    usingMediterraneanDiet: (v) => setSwitch("usingMediterraneanDietField", v),
-    stepCount:              (v) => fillNumber("stepCountField", v),
-    cardiovascularDiseases: (v) => setCvdCheckboxes(CVD_REACH_CHECKBOX_CY, v),
-    diabetesDiagnosis: (v) => setSwitch("diabetesDiagnosisField", v),
-    heartFailure: (v) => setSwitch("heartFailureField", v),
-    atrialFibrillation: (v) => setSwitch("atrialFibrillationField", v),
-    sbp:              (v) => fillNumber("sbpField", v),
-    creatinin:        (v) => fillNumber("creatininField", v),
-    creatininUnit:    (v) => fillSelect("creatininUnit", v),
-    hba1c:            (v) => fillNumber("hba1cField", v),
-    hba1cUnit:        (v) => fillSelect("hba1cUnit", v),
-    cholUnit:         (v) => clickRadio(v === "mg/dL" ? "mg/dLInput" : "mmol/LInput"),
-    totalCholesterol: (v) => fillNumber("totalCholesterolField", v),
-    ldlCholesterol:   (v) => fillNumber("ldlCholesterolField", v),
-    statinType: (v) => clickRadio(STATIN_TYPE_CY[v] || STATIN_TYPE_CY.none),
-    statinDose: (v) => clickRadio(STATIN_DOSE_CY[v] || STATIN_DOSE_CY[Number(v)]),
-    usingEze: (v) => setSwitch("usingEzeField", v),
-    usingBemp: (v) => setSwitch("usingBempField", v),
-    pcsk9: (v) => clickRadio(PCSK9_CY[v] || PCSK9_CY.none),
-    usingAnticoag: (v) => clickRadio(ANTICOAG_CY[v] ?? ANTICOAG_CY[0]),
-    usingEPA: (v) => setSwitch("usingEPAField", v)
-  };
+    return f;
+  }
 
+  const BASE_FILLERS = buildBaseFillers();
+
+  // Calculators only need to declare what differs from the base.
   const CALCULATOR_FILLERS = {
-    score2: SCORE2_FILLERS,
-    score2OP: SCORE2_OP_FILLERS,
-    lifeCvd2: LIFE_CVD2_FILLERS,
-    score2Diabetes: SCORE2_DIABETES_FILLERS,
-    dial2Model: DIAL2_FILLERS,
-    smart2Score: SMART2_FILLERS,
-    smartReach: SMART_REACH_FILLERS
+    score2:         BASE_FILLERS,
+    score2OP:       BASE_FILLERS,
+    lifeCvd2:       BASE_FILLERS,
+    score2Diabetes: BASE_FILLERS,
+
+    dial2Model: {
+      ...BASE_FILLERS,
+      riskRegion:   (v) => clickRadio(RISK_REGION_DIAL2_CY[v] || RISK_REGION_DIAL2_CY.low),
+      dial2Version: (v) => clickRadio(DIAL2_VERSION_CY[v] || DIAL2_VERSION_CY.core),
+      albuminuria:  (v) => clickRadio(ALBUMINURIA_CY[v] || ALBUMINURIA_CY.none),
+      bmiChoice:    (v) => clickRadio(v === "calculate" ? "calculateInput" : "directInput")
+    },
+
+    smart2Score: {
+      ...BASE_FILLERS,
+      // SMART2 uses a 0/1/2/3 radio for antithrombotics instead of a switch.
+      usingAnticoag: (v) => clickRadio(ANTICOAG_CY[v] ?? ANTICOAG_CY[0])
+    },
+
+    smartReach: {
+      ...BASE_FILLERS,
+      cardiovascularDiseases: (v) => setCvdCheckboxes(CVD_REACH_CHECKBOX_CY, v),
+      usingAnticoag: (v) => clickRadio(ANTICOAG_CY[v] ?? ANTICOAG_CY[0])
+    }
   };
+
+  // ---------- per-calculator fill order ----------
 
   const ORDER_SCORE2 = [
     "riskRegion", "sex", "age", "isSmoking", "sbp",
@@ -327,7 +284,8 @@
     "hba1cUnit", "hba1c",
     "cholUnit", "totalCholesterol", "ldlCholesterol",
     "statinType", "statinDose",
-    "usingEze", "usingBemp", "pcsk9", "usingAnticoag", "usingEPA"
+    "usingEze", "usingBemp", "pcsk9", "usingAnticoag",
+    "usingGlp1", "usingSglt2", "usingEPA"
   ];
 
   const CALCULATOR_ORDER = {
@@ -340,6 +298,8 @@
     smartReach: ORDER_SMART_REACH
   };
 
+  // Fields whose Angular state needs an extra moment to settle (e.g. because
+  // they show/hide other fields). Default is 30 ms; overrides only.
   const DELAY_AFTER = {
     diabetesDiagnosis: 80,
     dial2Version: 250,
@@ -355,7 +315,7 @@
 
   async function applyAll(selected) {
     const calculator = detectCalculator();
-    const fillers = (calculator && CALCULATOR_FILLERS[calculator]) || SCORE2_FILLERS;
+    const fillers = (calculator && CALCULATOR_FILLERS[calculator]) || BASE_FILLERS;
     const order = (calculator && CALCULATOR_ORDER[calculator]) || ORDER_SCORE2;
 
     const filled = [];
@@ -382,7 +342,7 @@
     toggleCheckbox,
     fillSelect,
     applyAll,
-    Fillers: SCORE2_FILLERS,
+    Fillers: BASE_FILLERS,
     CALCULATOR_FILLERS,
     detectCalculator
   };

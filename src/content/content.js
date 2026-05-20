@@ -66,37 +66,39 @@
     return key.split(".").reduce((obj, k) => (obj && obj[k] != null ? obj[k] : null), strings) ?? key;
   }
 
+  // Fields rendered as a Ja/Nee label. Add new boolean fields here only.
+  const BOOL_FIELDS = new Set([
+    "isSmoking", "usingMediterraneanDiet", "diabetesDiagnosis",
+    "heartFailure", "atrialFibrillation",
+    "usingEze", "usingBemp", "usingEPA", "usingGlp1", "usingSglt2",
+    "usingColchicine", "retinopathy", "insulin"
+  ]);
+
+  const bool = (v) => t(v ? "values.smokerTrue" : "values.smokerFalse");
+  const lookup = (prefix) => (v) => t(`values.${prefix}${v}`) || String(v);
+
+  // Field-specific renderers; everything else falls back to BOOL_FIELDS or String(v).
+  const VALUE_RENDERERS = {
+    riskRegion:             (v) => t(`values.${v}`),
+    sex:                    (v) => t(`values.${v}`),
+    region:                 lookup("region_"),
+    cholUnit:               (v) => v,
+    hba1cUnit:              (v) => v,
+    creatininUnit:          (v) => v,
+    cardiovascularDiseases: (v) => Array.isArray(v) ? v.map((x) => t(`values.${x}`)).join(", ") : String(v),
+    statinType:             lookup("statin_"),
+    statinDose:             (v) => `${v} mg`,
+    pcsk9:                  lookup("pcsk9_"),
+    dial2Version:           lookup("dial2_"),
+    bmiChoice:              lookup("bmiChoice_"),
+    albuminuria:            lookup("albuminuria_"),
+    usingAnticoag:          (v) => typeof v === "boolean" ? bool(v) : (t(`values.anticoag_${v}`) || String(v))
+  };
+
   function renderValue(field, value) {
-    if (field === "riskRegion") return t(`values.${value}`);
-    if (field === "sex")        return t(`values.${value}`);
-    if (field === "isSmoking" || field === "usingMediterraneanDiet" ||
-        field === "diabetesDiagnosis" || field === "heartFailure" ||
-        field === "atrialFibrillation" || field === "usingEze" ||
-        field === "usingBemp" || field === "usingEPA" ||
-        field === "usingGlp1" || field === "usingSglt2" ||
-        field === "usingColchicine") {
-      return t(value ? "values.smokerTrue" : "values.smokerFalse");
-    }
-    if (field === "region") return t(`values.region_${value}`) || String(value);
-    if (field === "cholUnit" || field === "hba1cUnit" || field === "creatininUnit") return value;
-    if (field === "cardiovascularDiseases" && Array.isArray(value)) {
-      return value.map((v) => t(`values.${v}`)).join(", ");
-    }
-    if (field === "statinType") return t(`values.statin_${value}`) || String(value);
-    if (field === "pcsk9") return t(`values.pcsk9_${value}`) || String(value);
-    if (field === "dial2Version") return t(`values.dial2_${value}`) || String(value);
-    if (field === "bmiChoice") return t(`values.bmiChoice_${value}`) || String(value);
-    if (field === "albuminuria") return t(`values.albuminuria_${value}`) || String(value);
-    if (field === "retinopathy" || field === "insulin") {
-      return t(value ? "values.smokerTrue" : "values.smokerFalse");
-    }
-    if (field === "usingAnticoag") {
-      if (typeof value === "boolean") {
-        return t(value ? "values.smokerTrue" : "values.smokerFalse");
-      }
-      return t(`values.anticoag_${value}`) || String(value);
-    }
-    if (field === "statinDose") return `${value} mg`;
+    const r = VALUE_RENDERERS[field];
+    if (r) return r(value);
+    if (BOOL_FIELDS.has(field)) return bool(value);
     return String(value);
   }
 

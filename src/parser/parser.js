@@ -126,6 +126,8 @@
     "usingBemp",
     "pcsk9",
     "usingAnticoag",
+    "usingGlp1",
+    "usingSglt2",
     "usingEPA"
   ];
 
@@ -413,22 +415,27 @@
       .toLowerCase();
   }
 
-  function findRiskRegion(text) {
-    const normalized = normalizeText(text);
-    const all = [];
+  // Pre-compile country regexes once at module init; ~100 aliases × every
+  // analyse call gets reduced to a single Array.prototype.forEach.
+  const RISK_REGION_PATTERNS = (() => {
+    const out = [];
     for (const [region, aliases] of Object.entries(RISK_REGION_COUNTRIES)) {
       for (const alias of aliases) {
         const needle = normalizeText(alias);
         const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const re = new RegExp(`\\b${escaped}\\b`, "i");
-        const match = re.exec(normalized);
-        if (!match) continue;
-        all.push({
-          region,
-          alias: alias,
-          index: match.index
-        });
+        out.push({ region, alias, re: new RegExp(`\\b${escaped}\\b`, "i") });
       }
+    }
+    return out;
+  })();
+
+  function findRiskRegion(text) {
+    const normalized = normalizeText(text);
+    const all = [];
+    for (const { region, alias, re } of RISK_REGION_PATTERNS) {
+      const match = re.exec(normalized);
+      if (!match) continue;
+      all.push({ region, alias, index: match.index });
     }
     if (!all.length) return null;
     all.sort((a, b) => a.index - b.index);
@@ -838,7 +845,21 @@
     if (!m) return null;
     const value = P.toNumber(m[1]);
     const unitRaw = (m[2] || "").toLowerCase();
-    const unit = unitRaw.includes("%") ? "%" : "mmol/mol";
+    // Prefer explicit unit; otherwise guess from value magnitude:
+    // physiological HbA1c is ≤ ~20 in %, ≥ ~30 in mmol/mol.
+    let unit;
+    let unitConfidence = 0.9;
+    if (unitRaw.includes("%")) {
+      unit = "%";
+    } else if (unitRaw.includes("mmol")) {
+      unit = "mmol/mol";
+    } else if (value != null && value <= 20) {
+      unit = "%";
+      unitConfidence = 0.65;
+    } else {
+      unit = "mmol/mol";
+      unitConfidence = 0.65;
+    }
     const range = unit === "%" ? ranges.hba1cPct : ranges.hba1cMmol;
     const suggestion = makeSuggestion(
       value,
@@ -851,7 +872,7 @@
       hba1cUnit: {
         value: unit,
         sourceSnippet: unit,
-        confidence: 0.9
+        confidence: unitConfidence
       }
     };
   }
@@ -1081,49 +1102,52 @@
     };
   }
 
-  function extractSmart2Extras(text, result, ranges) {
+  // ---------- shared extractor helpers ----------
+  // Each helper assigns its findings to `result` so callers stay declarative.
+
+  function assignHba1c(text, result, ranges) {
+    const hba = findHba1c(text, ranges);
+    if (!hba) return;
+    result.hba1c = hba.hba1c;
+    result.hba1cUnit = hba.hba1cUnit;
+  }
+
+  function assignStatin(text, result) {
+    const statin = findStatin(text);
+    if (!statin) return;
+    result.statinType = statin.type;
+    result.statinDose = statin.dose;
+  }
+
+  function assignCreatinin(text, result, ranges) {
+    const creat = findCreatinin(text, ranges);
+    if (!creat) return;
+    result.creatinin = creat.creatinin;
+    result.creatininUnit = creat.creatininUnit;
+  }
+
+  function assignBmi(text, result, ranges) {
+    const b = findBmiBundle(text, ranges);
+    if (b.bmiChoice) result.bmiChoice = b.bmiChoice;
+    if (b.bmiHeight) result.bmiHeight = b.bmiHeight;
+    if (b.bmiWeight) result.bmiWeight = b.bmiWeight;
+    if (b.bmi)       result.bmi       = b.bmi;
+  }
+
+  // Default extras shared by every "non-SCORE2" calculator.
+  function applyCommonExtras(text, result, ranges) {
     result.usingMediterraneanDiet = findMediterraneanDiet(text);
     result.stepCount = findStepCount(text, ranges);
-    result.yearsSinceFirstDiagnosis = findYearsSinceEvent(text, ranges);
-    result.cardiovascularDiseases = findCardiovascularDiseases(text, { includeAortic: true });
     result.diabetesDiagnosis = findDiabetes(text);
-    result.egfr = findEgfr(text, ranges);
-    result.crp = findCrp(text, ranges);
-
-    const hba = findHba1c(text, ranges);
-    if (hba) {
-      result.hba1c = hba.hba1c;
-      result.hba1cUnit = hba.hba1cUnit;
-    }
-
-    const statin = findStatin(text);
-    if (statin) {
-      result.statinType = statin.type;
-      result.statinDose = statin.dose;
-    }
-
-    result.usingEze = findBoolMed(text, P.RX_EZE);
-    result.usingBemp = findBoolMed(text, P.RX_BEMP);
-    result.pcsk9 = findPcsk9(text);
-    result.usingAnticoag = findAnticoag(text);
-    result.usingColchicine = findBoolMed(text, P.RX_COLCHICINE);
-    result.usingEPA = findBoolMed(text, P.RX_EPA);
+    assignStatin(text, result);
   }
 
   function extractScore2OPExtras(text, result, ranges) {
-    result.usingMediterraneanDiet = findMediterraneanDiet(text);
-    result.stepCount = findStepCount(text, ranges);
-    result.diabetesDiagnosis = findDiabetes(text);
-
-    const statin = findStatin(text);
-    if (statin) {
-      result.statinType = statin.type;
-      result.statinDose = statin.dose;
-    }
+    applyCommonExtras(text, result, ranges);
   }
 
   function extractLifeCvd2Extras(text, result, ranges) {
-    extractScore2OPExtras(text, result, ranges);
+    applyCommonExtras(text, result, ranges);
     result.usingEze = findBoolMed(text, P.RX_EZE);
     result.usingBemp = findBoolMed(text, P.RX_BEMP);
     result.usingAnticoag = findAnticoagSwitch(text);
@@ -1133,19 +1157,8 @@
     result.usingMediterraneanDiet = findMediterraneanDiet(text);
     result.stepCount = findStepCount(text, ranges);
     result.egfr = findEgfr(text, ranges);
-
-    const hba = findHba1c(text, ranges);
-    if (hba) {
-      result.hba1c = hba.hba1c;
-      result.hba1cUnit = hba.hba1cUnit;
-    }
-
-    const statin = findStatin(text);
-    if (statin) {
-      result.statinType = statin.type;
-      result.statinDose = statin.dose;
-    }
-
+    assignHba1c(text, result, ranges);
+    assignStatin(text, result);
     result.usingEze = findBoolMed(text, P.RX_EZE);
     result.usingBemp = findBoolMed(text, P.RX_BEMP);
     result.pcsk9 = findPcsk9(text);
@@ -1159,12 +1172,26 @@
     result.retinopathy = findRetinopathy(text);
     result.insulin = findInsulin(text);
     result.albuminuria = findAlbuminuria(text);
-    const bmiBundle = findBmiBundle(text, ranges);
-    if (bmiBundle.bmiChoice) result.bmiChoice = bmiBundle.bmiChoice;
-    if (bmiBundle.bmiHeight) result.bmiHeight = bmiBundle.bmiHeight;
-    if (bmiBundle.bmiWeight) result.bmiWeight = bmiBundle.bmiWeight;
-    if (bmiBundle.bmi) result.bmi = bmiBundle.bmi;
+    assignBmi(text, result, ranges);
     result.dial2Version = findDial2Version(text, result);
+  }
+
+  function extractSmart2Extras(text, result, ranges) {
+    result.usingMediterraneanDiet = findMediterraneanDiet(text);
+    result.stepCount = findStepCount(text, ranges);
+    result.yearsSinceFirstDiagnosis = findYearsSinceEvent(text, ranges);
+    result.cardiovascularDiseases = findCardiovascularDiseases(text, { includeAortic: true });
+    result.diabetesDiagnosis = findDiabetes(text);
+    result.egfr = findEgfr(text, ranges);
+    result.crp = findCrp(text, ranges);
+    assignHba1c(text, result, ranges);
+    assignStatin(text, result);
+    result.usingEze = findBoolMed(text, P.RX_EZE);
+    result.usingBemp = findBoolMed(text, P.RX_BEMP);
+    result.pcsk9 = findPcsk9(text);
+    result.usingAnticoag = findAnticoag(text);
+    result.usingColchicine = findBoolMed(text, P.RX_COLCHICINE);
+    result.usingEPA = findBoolMed(text, P.RX_EPA);
   }
 
   function extractSmartReachExtras(text, result, ranges) {
@@ -1175,31 +1202,28 @@
     result.diabetesDiagnosis = findDiabetes(text);
     result.heartFailure = findBoolMed(text, P.RX_HEART_FAILURE);
     result.atrialFibrillation = findBoolMed(text, P.RX_AFIB);
-
-    const creat = findCreatinin(text, ranges);
-    if (creat) {
-      result.creatinin = creat.creatinin;
-      result.creatininUnit = creat.creatininUnit;
-    }
-
-    const hba = findHba1c(text, ranges);
-    if (hba) {
-      result.hba1c = hba.hba1c;
-      result.hba1cUnit = hba.hba1cUnit;
-    }
-
-    const statin = findStatin(text);
-    if (statin) {
-      result.statinType = statin.type;
-      result.statinDose = statin.dose;
-    }
-
+    assignCreatinin(text, result, ranges);
+    assignHba1c(text, result, ranges);
+    assignStatin(text, result);
     result.usingEze = findBoolMed(text, P.RX_EZE);
     result.usingBemp = findBoolMed(text, P.RX_BEMP);
     result.pcsk9 = findPcsk9(text);
     result.usingAnticoag = findAnticoag(text);
+    result.usingGlp1 = findBoolMed(text, P.RX_GLP1);
+    result.usingSglt2 = findBoolMed(text, P.RX_SGLT2);
     result.usingEPA = findBoolMed(text, P.RX_EPA);
   }
+
+  // Lookup table for extractValues; each entry encodes the additional
+  // calculator-specific work after the shared demographics + lipid block.
+  const CALCULATOR_EXTRAS = {
+    score2OP:       { extras: extractScore2OPExtras },
+    lifeCvd2:       { extras: extractLifeCvd2Extras },
+    score2Diabetes: { extras: extractScore2DiabetesExtras, needsAgeDiabetes: true },
+    dial2Model:     { extras: extractDial2Extras,         needsAgeDiabetes: true },
+    smart2Score:    { extras: extractSmart2Extras },
+    smartReach:     { extras: extractSmartReachExtras,    skipRiskRegion: true }
+  };
 
   function extractValues(text, calculator) {
     const fields = getFields(calculator);
@@ -1207,14 +1231,11 @@
     const result = Object.fromEntries(fields.map((f) => [f, null]));
     if (!text || !text.trim()) return result;
 
-    const isSmartReach = calculator === "smartReach";
-    const isSmart2 = calculator === "smart2Score";
-    const isScore2OP = calculator === "score2OP";
-    const isLifeCvd2 = calculator === "lifeCvd2";
-    const isScore2Diabetes = calculator === "score2Diabetes";
+    const cfg = CALCULATOR_EXTRAS[calculator] || {};
     const isDial2 = calculator === "dial2Model";
+    const isSmartReach = calculator === "smartReach";
 
-    if (!isSmartReach) {
+    if (!cfg.skipRiskRegion) {
       result.riskRegion = isDial2
         ? findRiskRegionForDial2(text)
         : findRiskRegion(text);
@@ -1254,20 +1275,11 @@
       };
     }
 
-    if (isScore2OP) {
-      extractScore2OPExtras(text, result, ranges);
-    } else if (isLifeCvd2) {
-      extractLifeCvd2Extras(text, result, ranges);
-    } else if (isScore2Diabetes) {
+    if (cfg.needsAgeDiabetes) {
       result.ageDiabetes = findAgeDiabetes(text, ranges);
-      extractScore2DiabetesExtras(text, result, ranges);
-    } else if (isDial2) {
-      result.ageDiabetes = findAgeDiabetes(text, ranges);
-      extractDial2Extras(text, result, ranges);
-    } else if (isSmart2) {
-      extractSmart2Extras(text, result, ranges);
-    } else if (isSmartReach) {
-      extractSmartReachExtras(text, result, ranges);
+    }
+    if (cfg.extras) {
+      cfg.extras(text, result, ranges);
     }
 
     return result;
