@@ -3,16 +3,23 @@
 (async function () {
   "use strict";
 
-  const SCORE2_URL_RE = /^https:\/\/u-prevent\.(nl|com)\/calculators\/score2/;
+  const SUPPORTED = [
+    "score2", "score2OP", "score2Diabetes",
+    "smart2Score", "smartReach", "dial2Model", "lifeCvd2"
+  ];
+  const CALCULATOR_URL_RE = new RegExp(
+    "^https:\\/\\/u-prevent\\.(nl|com)\\/calculators\\/(" +
+      SUPPORTED.join("|") + ")(?:[\\/?#]|$)"
+  );
 
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const url = tab?.url || "";
-  const isOnScore2 = SCORE2_URL_RE.test(url);
+  const isOnCalculator = CALCULATOR_URL_RE.test(url);
   const locale = url.includes("u-prevent.nl") ? "nl" : "en";
 
-  const FALLBACK_NOT_SCORE2 = {
-    nl: "Open een calculators-pagina via NL of EN.",
-    en: "Open a calculators page via NL or EN."
+  const FALLBACK_NOT_CALC = {
+    nl: "Open een ondersteunde calculator op u-prevent.nl of .com.",
+    en: "Open a supported calculator on u-prevent.nl or .com."
   };
 
   let strings = null;
@@ -46,8 +53,8 @@
   pasteBtn.textContent   = t("btnPasteClipboard", "Paste from clipboard");
   fillBtn.textContent    = t("btnFill", "Fill all");
 
-  if (!isOnScore2) {
-    statusEl.textContent = FALLBACK_NOT_SCORE2[locale];
+  if (!isOnCalculator) {
+    statusEl.textContent = FALLBACK_NOT_CALC[locale];
     pasteBtn.disabled = true;
     fillBtn.disabled = true;
     linksEl.hidden = false;
@@ -84,8 +91,8 @@
         statusEl.classList.add("is-ok");
         setTimeout(() => window.close(), 600);
       } else {
-        statusEl.textContent = response?.error === "not-on-score2"
-          ? FALLBACK_NOT_SCORE2[locale]
+        statusEl.textContent = response?.error === "not-on-calculator"
+          ? FALLBACK_NOT_CALC[locale]
           : (response?.error || "Error");
         statusEl.classList.add("is-error");
       }

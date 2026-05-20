@@ -5,7 +5,7 @@
 
   const P = window.UPreventPatterns;
 
-  const FIELDS = [
+  const BASE_FIELDS = [
     "riskRegion",
     "age",
     "sex",
@@ -16,6 +16,140 @@
     "hdlCholesterol",
     "ldlCholesterol"
   ];
+
+  const SMART2_FIELDS = [
+    ...BASE_FIELDS,
+    "usingMediterraneanDiet",
+    "stepCount",
+    "yearsSinceFirstDiagnosis",
+    "cardiovascularDiseases",
+    "diabetesDiagnosis",
+    "egfr",
+    "crp",
+    "hba1c",
+    "hba1cUnit",
+    "statinType",
+    "statinDose",
+    "usingEze",
+    "usingBemp",
+    "pcsk9",
+    "usingAnticoag",
+    "usingEPA"
+  ];
+
+  const LIFE_CVD2_FIELDS = [
+    "riskRegion",
+    "sex",
+    "age",
+    "isSmoking",
+    "usingMediterraneanDiet",
+    "stepCount",
+    "diabetesDiagnosis",
+    "sbp",
+    "cholUnit",
+    "totalCholesterol",
+    "hdlCholesterol",
+    "ldlCholesterol",
+    "statinType",
+    "statinDose",
+    "usingEze",
+    "usingBemp",
+    "usingAnticoag"
+  ];
+
+  const SCORE2_OP_FIELDS = [
+    "riskRegion",
+    "sex",
+    "age",
+    "isSmoking",
+    "usingMediterraneanDiet",
+    "stepCount",
+    "diabetesDiagnosis",
+    "sbp",
+    "cholUnit",
+    "totalCholesterol",
+    "hdlCholesterol",
+    "ldlCholesterol",
+    "statinType",
+    "statinDose"
+  ];
+
+  const SCORE2_DIABETES_FIELDS = [
+    "riskRegion",
+    "sex",
+    "age",
+    "ageDiabetes",
+    "isSmoking",
+    "usingMediterraneanDiet",
+    "stepCount",
+    "sbp",
+    "hba1c",
+    "hba1cUnit",
+    "egfr",
+    "cholUnit",
+    "totalCholesterol",
+    "hdlCholesterol",
+    "ldlCholesterol",
+    "statinType",
+    "statinDose",
+    "usingEze",
+    "usingBemp",
+    "pcsk9",
+    "usingAnticoag",
+    "usingGlp1",
+    "usingSglt2"
+  ];
+
+  const SMART_REACH_FIELDS = [
+    "sex",
+    "age",
+    "region",
+    "isSmoking",
+    "usingMediterraneanDiet",
+    "stepCount",
+    "cardiovascularDiseases",
+    "diabetesDiagnosis",
+    "heartFailure",
+    "atrialFibrillation",
+    "sbp",
+    "creatinin",
+    "creatininUnit",
+    "hba1c",
+    "hba1cUnit",
+    "cholUnit",
+    "totalCholesterol",
+    "ldlCholesterol",
+    "statinType",
+    "statinDose",
+    "usingEze",
+    "usingBemp",
+    "pcsk9",
+    "usingAnticoag",
+    "usingEPA"
+  ];
+
+  const DIAL2_FIELDS = [
+    ...SCORE2_DIABETES_FIELDS,
+    "dial2Version",
+    "retinopathy",
+    "insulin",
+    "albuminuria",
+    "bmi"
+  ];
+
+  const FIELDS_BY_CALC = {
+    score2OP: SCORE2_OP_FIELDS,
+    lifeCvd2: LIFE_CVD2_FIELDS,
+    score2Diabetes: SCORE2_DIABETES_FIELDS,
+    dial2Model: DIAL2_FIELDS,
+    smart2Score: SMART2_FIELDS,
+    smartReach: SMART_REACH_FIELDS
+  };
+
+  const DIAL2_RISK_REGION_MAP = {
+    high: "moderate",
+    veryHigh: "moderate"
+  };
 
   const RISK_REGION_COUNTRIES = {
     low: [
@@ -84,6 +218,25 @@
     ]
   };
 
+  const STATIN_DRUG_MAP = {
+    atorvastatine: "atorvastatin",
+    atorvastatin: "atorvastatin",
+    fluvastatine: "fluvastatin",
+    fluvastatin: "fluvastatin",
+    lovastatine: "lovastatin",
+    lovastatin: "lovastatin",
+    pravastatine: "pravastatin",
+    pravastatin: "pravastatin",
+    rosuvastatine: "rosuvastatin",
+    rosuvastatin: "rosuvastatin",
+    simvastatine: "simvastatin",
+    simvastatin: "simvastatin"
+  };
+
+  function getFields(calculator) {
+    return FIELDS_BY_CALC[calculator] || BASE_FIELDS;
+  }
+
   function snippetAround(text, index, length, pad = 24) {
     const start = Math.max(0, index - pad);
     const end = Math.min(text.length, index + length + pad);
@@ -102,8 +255,7 @@
     return out;
   }
 
-  function findAge(text) {
-    // Prefer date of birth (more precise than spoken age).
+  function findAge(text, ranges) {
     const dobMatch = text.match(P.RX_DOB);
     if (dobMatch) {
       const dt = P.parseDate(dobMatch[1]);
@@ -113,7 +265,7 @@
           age,
           snippetAround(text, dobMatch.index, dobMatch[0].length),
           0.95,
-          P.RANGES.age
+          ranges.age
         );
       }
     }
@@ -124,7 +276,7 @@
         +labelMatch[1],
         snippetAround(text, labelMatch.index, labelMatch[0].length),
         0.85,
-        P.RANGES.age
+        ranges.age
       );
     }
 
@@ -134,11 +286,10 @@
         +unitMatch[1],
         snippetAround(text, unitMatch.index, unitMatch[0].length),
         0.7,
-        P.RANGES.age
+        ranges.age
       );
     }
 
-    // Fall back to a loose date – only if it produces a plausible age.
     const loose = text.match(P.RX_LOOSE_DATE);
     if (loose) {
       const dt = P.parseDate(loose[1]);
@@ -148,7 +299,7 @@
           age,
           snippetAround(text, loose.index, loose[0].length),
           0.55,
-          P.RANGES.age
+          ranges.age
         );
       }
     }
@@ -184,7 +335,6 @@
       };
     }
     if (m && f) {
-      // Both present – take the first one, but lower the confidence.
       const first = m.index < f.index ? m : f;
       const value = first === m ? "male" : "female";
       return {
@@ -216,28 +366,26 @@
     return null;
   }
 
-  function findSbp(text) {
+  function findSbp(text, ranges) {
     const lab = text.match(P.RX_SBP_LABEL);
     if (lab) {
       return makeSuggestion(
         +lab[1],
         snippetAround(text, lab.index, lab[0].length),
         0.9,
-        P.RANGES.sbp
+        ranges.sbp
       );
     }
-    // Look for a sys/dia pair, ideally near a BP-like label.
     const bp = text.match(P.RX_BP_PAIR);
     if (bp) {
       const sys = +bp[1];
       const dia = +bp[2];
-      // Sanity: sys must be > dia and within human plausible range.
       if (sys > dia && sys >= 70 && sys <= 260) {
         return makeSuggestion(
           sys,
           snippetAround(text, bp.index, bp[0].length),
           0.85,
-          P.RANGES.sbp
+          ranges.sbp
         );
       }
     }
@@ -278,6 +426,79 @@
     };
   }
 
+  function findRiskRegionForDial2(text) {
+    const base = findRiskRegion(text);
+    if (!base) return null;
+    const mapped = DIAL2_RISK_REGION_MAP[base.value] || base.value;
+    if (mapped !== "low" && mapped !== "moderate") return null;
+    return {
+      value: mapped,
+      sourceSnippet: base.sourceSnippet,
+      confidence: DIAL2_RISK_REGION_MAP[base.value] ? 0.75 : base.confidence
+    };
+  }
+
+  function findAlbuminuria(text) {
+    const none = text.match(P.RX_ALBUMINURIA_NONE);
+    if (none) {
+      return {
+        value: "none",
+        sourceSnippet: snippetAround(text, none.index, none[0].length),
+        confidence: 0.9
+      };
+    }
+    const macro = text.match(P.RX_ALBUMINURIA_MACRO);
+    if (macro) {
+      return {
+        value: "macro",
+        sourceSnippet: snippetAround(text, macro.index, macro[0].length),
+        confidence: 0.88
+      };
+    }
+    const micro = text.match(P.RX_ALBUMINURIA_MICRO);
+    if (micro) {
+      return {
+        value: "micro",
+        sourceSnippet: snippetAround(text, micro.index, micro[0].length),
+        confidence: 0.85
+      };
+    }
+    return null;
+  }
+
+  function findDial2Version(text, partialResult) {
+    if (text.match(P.RX_DIAL2_EXTENDED)) {
+      return { value: "extended", sourceSnippet: "uitgebreid", confidence: 0.9 };
+    }
+    if (text.match(P.RX_DIAL2_CORE)) {
+      return { value: "core", sourceSnippet: "basis", confidence: 0.9 };
+    }
+    const hasExtended =
+      partialResult?.retinopathy ||
+      partialResult?.insulin ||
+      partialResult?.albuminuria ||
+      partialResult?.bmi;
+    if (hasExtended) {
+      return {
+        value: "extended",
+        sourceSnippet: "afgeleid uit uitgebreide velden",
+        confidence: 0.65
+      };
+    }
+    return null;
+  }
+
+  function findBmi(text, ranges) {
+    const m = text.match(P.RX_BMI_LABEL);
+    if (!m) return null;
+    return makeSuggestion(
+      P.toNumber(m[1]),
+      snippetAround(text, m.index, m[0].length),
+      0.88,
+      ranges.bmi
+    );
+  }
+
   function parseCholLine(line, labelRe, mmolRange, mgRange, defaultUnit) {
     const labelMatch = line.match(labelRe);
     if (!labelMatch) return { value: null, unit: null, explicitUnit: false, suggestion: null };
@@ -306,11 +527,9 @@
     };
   }
 
-  function findCholFromLabLines(text, defaultUnit) {
+  function findCholFromLabLines(text, defaultUnit, ranges) {
     const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
 
-    // Anchored labels prevent false positives like "non-HDL" for HDL
-    // and "Chol/HDL" ratios for total cholesterol.
     const totalRe = /^(?:cholesterol|chol\.?|tot(?:aal)?\.?\s*chol(?:esterol)?|total[-\s]*chol(?:esterol)?|chol(?:esterol)?[-\s]*(?:totaal|total)|totaal[-\s]*chol(?:esterol)?|tc(?:[-\s]*chol(?:esterol)?)?)\b/i;
     const hdlRe = /^(?:hdl(?:[-\s]*c(?:hol)?\.?)?(?:[-\s]*chol(?:esterol)?\.?)?|hdl[-\s]*cholesterol)\b/i;
     const ldlRe = /^(?:ldl(?:[-\s]*c(?:hol)?\.?)?(?:[-\s]*chol(?:esterol)?\.?)?|ldl[-\s]*cholesterol)(?:\s*(?:berekend|calculated|calc))?\b/i;
@@ -320,17 +539,16 @@
     let ldl = { value: null, unit: null, explicitUnit: false, suggestion: null };
 
     for (const line of lines) {
-      // Skip ratio lines that are not actual total cholesterol values.
       if (/^chol\s*\/\s*hdl/i.test(line)) continue;
 
       if (!total.suggestion) {
-        total = parseCholLine(line, totalRe, P.RANGES.totalCholMmol, P.RANGES.totalCholMg, defaultUnit);
+        total = parseCholLine(line, totalRe, ranges.totalCholMmol, ranges.totalCholMg, defaultUnit);
       }
       if (!hdl.suggestion) {
-        hdl = parseCholLine(line, hdlRe, P.RANGES.hdlCholMmol, P.RANGES.hdlCholMg, defaultUnit);
+        hdl = parseCholLine(line, hdlRe, ranges.hdlCholMmol, ranges.hdlCholMg, defaultUnit);
       }
       if (!ldl.suggestion) {
-        ldl = parseCholLine(line, ldlRe, P.RANGES.ldlCholMmol, P.RANGES.ldlCholMg, defaultUnit);
+        ldl = parseCholLine(line, ldlRe, ranges.ldlCholMmol, ranges.ldlCholMg, defaultUnit);
       }
       if (total.suggestion && hdl.suggestion && ldl.suggestion) break;
     }
@@ -338,7 +556,6 @@
     return { total, hdl, ldl };
   }
 
-  // Cholesterol pickers always return both number + unit (when found).
   function findChol(text, regex, mmolRange, mgRange, defaultUnit) {
     const m = text.match(regex);
     if (!m) return { value: null, unit: null, explicitUnit: false, suggestion: null };
@@ -359,33 +576,453 @@
     };
   }
 
-  function extractValues(text) {
-    const result = Object.fromEntries(FIELDS.map((f) => [f, null]));
+  // ---------- SMART2-specific extractors ----------
+
+  function findMediterraneanDiet(text) {
+    const m = text.match(P.RX_MED_DIET_POS);
+    if (!m) return null;
+    return {
+      value: true,
+      sourceSnippet: snippetAround(text, m.index, m[0].length),
+      confidence: 0.85
+    };
+  }
+
+  function findStepCount(text, ranges) {
+    const m = text.match(P.RX_STEP_COUNT);
+    if (!m) return null;
+    return makeSuggestion(
+      +m[1],
+      snippetAround(text, m.index, m[0].length),
+      0.8,
+      ranges.stepCount
+    );
+  }
+
+  function findYearsSinceEvent(text, ranges) {
+    let m = text.match(P.RX_YEARS_SINCE_EVENT);
+    if (!m) m = text.match(P.RX_YEARS_SINCE_EVENT_REV);
+    if (!m) return null;
+    return makeSuggestion(
+      +m[1],
+      snippetAround(text, m.index, m[0].length),
+      0.75,
+      ranges.yearsSinceFirstDiagnosis
+    );
+  }
+
+  function findCardiovascularDiseases(text, { includeAortic = true } = {}) {
+    const found = [];
+    const snippets = [];
+    const checks = [
+      { key: "coronaryArteryDisease", rx: P.RX_CORONARY },
+      { key: "cerebrovascularDisease", rx: P.RX_CEREBRO },
+      { key: "peripheralArteryDisease", rx: P.RX_PERIPHERAL }
+    ];
+    if (includeAortic) {
+      checks.push({ key: "aorticAneurysm", rx: P.RX_AORTIC });
+    }
+    for (const { key, rx } of checks) {
+      const m = text.match(rx);
+      if (m) {
+        found.push(key);
+        snippets.push(m[0]);
+      }
+    }
+    if (!found.length) return null;
+    return {
+      value: found,
+      sourceSnippet: snippets.join(", "),
+      confidence: 0.8
+    };
+  }
+
+  function findDiabetes(text) {
+    const neg = text.match(P.RX_DIABETES_NEG);
+    if (neg) {
+      return {
+        value: false,
+        sourceSnippet: snippetAround(text, neg.index, neg[0].length),
+        confidence: 0.9
+      };
+    }
+    const pos = text.match(P.RX_DIABETES_POS);
+    if (pos) {
+      return {
+        value: true,
+        sourceSnippet: snippetAround(text, pos.index, pos[0].length),
+        confidence: 0.85
+      };
+    }
+    return null;
+  }
+
+  function findEgfr(text, ranges) {
+    const m = text.match(P.RX_EGFR);
+    if (!m) return null;
+    return makeSuggestion(
+      P.toNumber(m[1]),
+      snippetAround(text, m.index, m[0].length),
+      0.9,
+      ranges.egfr
+    );
+  }
+
+  function findCrp(text, ranges) {
+    const m = text.match(P.RX_CRP);
+    if (!m) return null;
+    return makeSuggestion(
+      P.toNumber(m[1]),
+      snippetAround(text, m.index, m[0].length),
+      0.88,
+      ranges.crp
+    );
+  }
+
+  function findHba1c(text, ranges) {
+    const m = text.match(P.RX_HBA1C);
+    if (!m) return null;
+    const value = P.toNumber(m[1]);
+    const unitRaw = (m[2] || "").toLowerCase();
+    const unit = unitRaw.includes("%") ? "%" : "mmol/mol";
+    const range = unit === "%" ? ranges.hba1cPct : ranges.hba1cMmol;
+    const suggestion = makeSuggestion(
+      value,
+      snippetAround(text, m.index, m[0].length),
+      0.9,
+      range
+    );
+    return {
+      hba1c: suggestion,
+      hba1cUnit: {
+        value: unit,
+        sourceSnippet: unit,
+        confidence: 0.9
+      }
+    };
+  }
+
+  function findStatin(text) {
+    const none = text.match(P.RX_STATIN_NONE);
+    if (none) {
+      return {
+        type: {
+          value: "none",
+          sourceSnippet: snippetAround(text, none.index, none[0].length),
+          confidence: 0.9
+        },
+        dose: null
+      };
+    }
+    const drug = text.match(P.RX_STATIN_DRUG);
+    if (!drug) return null;
+    const drugKey = STATIN_DRUG_MAP[drug[1].toLowerCase()];
+    if (!drugKey) return null;
+
+    const doseMatch = text.match(P.RX_STATIN_DOSE);
+    let dose = null;
+    if (doseMatch) {
+      dose = makeSuggestion(+doseMatch[1], snippetAround(text, doseMatch.index, doseMatch[0].length), 0.85);
+    }
+
+    return {
+      type: {
+        value: drugKey,
+        sourceSnippet: snippetAround(text, drug.index, drug[0].length),
+        confidence: 0.85
+      },
+      dose
+    };
+  }
+
+  function findPcsk9(text) {
+    const none = text.match(P.RX_PCSK9_NONE);
+    if (none) {
+      return {
+        value: "none",
+        sourceSnippet: snippetAround(text, none.index, none[0].length),
+        confidence: 0.9
+      };
+    }
+    const incl = text.match(P.RX_PCSK9_INCL);
+    if (incl) {
+      return {
+        value: "inclisiran",
+        sourceSnippet: snippetAround(text, incl.index, incl[0].length),
+        confidence: 0.9
+      };
+    }
+    const mab = text.match(P.RX_PCSK9_MAB);
+    if (mab) {
+      return {
+        value: "mab",
+        sourceSnippet: snippetAround(text, mab.index, mab[0].length),
+        confidence: 0.88
+      };
+    }
+    return null;
+  }
+
+  function findAnticoag(text) {
+    if (text.match(P.RX_ASPIRIN_DOAC)) {
+      return { value: 3, sourceSnippet: "Ascal + DOAC", confidence: 0.85 };
+    }
+    if (text.match(P.RX_DAPT)) {
+      return { value: 2, sourceSnippet: "DAPT", confidence: 0.85 };
+    }
+    if (text.match(P.RX_ASPIRIN)) {
+      return { value: 1, sourceSnippet: "Ascal/aspirine", confidence: 0.8 };
+    }
+    return null;
+  }
+
+  function findAnticoagSwitch(text) {
+    const neg = text.match(P.RX_ANTICOAG_SWITCH_NEG);
+    if (neg) {
+      return {
+        value: false,
+        sourceSnippet: snippetAround(text, neg.index, neg[0].length),
+        confidence: 0.85
+      };
+    }
+    const pos = text.match(P.RX_ANTICOAG_SWITCH_POS);
+    if (pos) {
+      return {
+        value: true,
+        sourceSnippet: snippetAround(text, pos.index, pos[0].length),
+        confidence: 0.8
+      };
+    }
+    return null;
+  }
+
+  function findAgeDiabetes(text, ranges) {
+    let m = text.match(P.RX_AGE_DIABETES_LABEL);
+    if (!m) m = text.match(P.RX_DIABETES_AT_AGE);
+    if (!m) return null;
+    return makeSuggestion(
+      +m[1],
+      snippetAround(text, m.index, m[0].length),
+      0.85,
+      ranges.ageDiabetes
+    );
+  }
+
+  function findBoolMed(text, rx) {
+    const m = text.match(rx);
+    if (!m) return null;
+    return {
+      value: true,
+      sourceSnippet: snippetAround(text, m.index, m[0].length),
+      confidence: 0.8
+    };
+  }
+
+  function defaultGeoRegion() {
+    return typeof location !== "undefined" && location.hostname.endsWith(".nl")
+      ? "netherlands"
+      : "westernEurope";
+  }
+
+  function findRegion(text) {
+    if (P.RX_REGION_NL.test(text)) {
+      const m = text.match(P.RX_REGION_NL);
+      return {
+        value: "netherlands",
+        sourceSnippet: snippetAround(text, m.index, m[0].length),
+        confidence: 0.9
+      };
+    }
+    if (P.RX_REGION_NA.test(text)) {
+      const m = text.match(P.RX_REGION_NA);
+      return {
+        value: "northAmerica",
+        sourceSnippet: snippetAround(text, m.index, m[0].length),
+        confidence: 0.9
+      };
+    }
+    if (P.RX_REGION_WE.test(text)) {
+      const m = text.match(P.RX_REGION_WE);
+      return {
+        value: "westernEurope",
+        sourceSnippet: snippetAround(text, m.index, m[0].length),
+        confidence: 0.9
+      };
+    }
+    const def = defaultGeoRegion();
+    return {
+      value: def,
+      sourceSnippet: def === "netherlands" ? "standaard (.nl)" : "standaard (.com)",
+      confidence: 0.5
+    };
+  }
+
+  function findCreatinin(text, ranges) {
+    const m = text.match(P.RX_CREATININ);
+    if (!m) return null;
+    const value = P.toNumber(m[1]);
+    const unitRaw = (m[2] || "").toLowerCase();
+    let unit = "umol/L";
+    if (unitRaw.includes("mg")) unit = "mg/dL";
+    else if (!unitRaw && value > 15) unit = "umol/L";
+    else if (!unitRaw && value <= 15) unit = "mg/dL";
+    const range = unit === "mg/dL" ? ranges.creatininMg : ranges.creatininUmol;
+    return {
+      creatinin: makeSuggestion(value, snippetAround(text, m.index, m[0].length), 0.88, range),
+      creatininUnit: {
+        value: unit,
+        sourceSnippet: unit,
+        confidence: unitRaw ? 0.9 : 0.6
+      }
+    };
+  }
+
+  function extractSmart2Extras(text, result, ranges) {
+    result.usingMediterraneanDiet = findMediterraneanDiet(text);
+    result.stepCount = findStepCount(text, ranges);
+    result.yearsSinceFirstDiagnosis = findYearsSinceEvent(text, ranges);
+    result.cardiovascularDiseases = findCardiovascularDiseases(text, { includeAortic: true });
+    result.diabetesDiagnosis = findDiabetes(text);
+    result.egfr = findEgfr(text, ranges);
+    result.crp = findCrp(text, ranges);
+
+    const hba = findHba1c(text, ranges);
+    if (hba) {
+      result.hba1c = hba.hba1c;
+      result.hba1cUnit = hba.hba1cUnit;
+    }
+
+    const statin = findStatin(text);
+    if (statin) {
+      result.statinType = statin.type;
+      result.statinDose = statin.dose;
+    }
+
+    result.usingEze = findBoolMed(text, P.RX_EZE);
+    result.usingBemp = findBoolMed(text, P.RX_BEMP);
+    result.pcsk9 = findPcsk9(text);
+    result.usingAnticoag = findAnticoag(text);
+    result.usingEPA = findBoolMed(text, P.RX_EPA);
+  }
+
+  function extractScore2OPExtras(text, result, ranges) {
+    result.usingMediterraneanDiet = findMediterraneanDiet(text);
+    result.stepCount = findStepCount(text, ranges);
+    result.diabetesDiagnosis = findDiabetes(text);
+
+    const statin = findStatin(text);
+    if (statin) {
+      result.statinType = statin.type;
+      result.statinDose = statin.dose;
+    }
+  }
+
+  function extractScore2DiabetesExtras(text, result, ranges) {
+    result.usingMediterraneanDiet = findMediterraneanDiet(text);
+    result.stepCount = findStepCount(text, ranges);
+    result.egfr = findEgfr(text, ranges);
+
+    const hba = findHba1c(text, ranges);
+    if (hba) {
+      result.hba1c = hba.hba1c;
+      result.hba1cUnit = hba.hba1cUnit;
+    }
+
+    const statin = findStatin(text);
+    if (statin) {
+      result.statinType = statin.type;
+      result.statinDose = statin.dose;
+    }
+
+    result.usingEze = findBoolMed(text, P.RX_EZE);
+    result.usingBemp = findBoolMed(text, P.RX_BEMP);
+    result.pcsk9 = findPcsk9(text);
+    result.usingAnticoag = findAnticoagSwitch(text);
+    result.usingGlp1 = findBoolMed(text, P.RX_GLP1);
+    result.usingSglt2 = findBoolMed(text, P.RX_SGLT2);
+  }
+
+  function extractDial2Extras(text, result, ranges) {
+    extractScore2DiabetesExtras(text, result, ranges);
+    result.retinopathy = findBoolMed(text, P.RX_RETINOPATHY);
+    result.insulin = findBoolMed(text, P.RX_INSULIN);
+    result.albuminuria = findAlbuminuria(text);
+    result.bmi = findBmi(text, ranges);
+    result.dial2Version = findDial2Version(text, result);
+  }
+
+  function extractSmartReachExtras(text, result, ranges) {
+    result.region = findRegion(text);
+    result.usingMediterraneanDiet = findMediterraneanDiet(text);
+    result.stepCount = findStepCount(text, ranges);
+    result.cardiovascularDiseases = findCardiovascularDiseases(text, { includeAortic: false });
+    result.diabetesDiagnosis = findDiabetes(text);
+    result.heartFailure = findBoolMed(text, P.RX_HEART_FAILURE);
+    result.atrialFibrillation = findBoolMed(text, P.RX_AFIB);
+
+    const creat = findCreatinin(text, ranges);
+    if (creat) {
+      result.creatinin = creat.creatinin;
+      result.creatininUnit = creat.creatininUnit;
+    }
+
+    const hba = findHba1c(text, ranges);
+    if (hba) {
+      result.hba1c = hba.hba1c;
+      result.hba1cUnit = hba.hba1cUnit;
+    }
+
+    const statin = findStatin(text);
+    if (statin) {
+      result.statinType = statin.type;
+      result.statinDose = statin.dose;
+    }
+
+    result.usingEze = findBoolMed(text, P.RX_EZE);
+    result.usingBemp = findBoolMed(text, P.RX_BEMP);
+    result.pcsk9 = findPcsk9(text);
+    result.usingAnticoag = findAnticoag(text);
+    result.usingEPA = findBoolMed(text, P.RX_EPA);
+  }
+
+  function extractValues(text, calculator) {
+    const fields = getFields(calculator);
+    const ranges = P.getRanges(calculator);
+    const result = Object.fromEntries(fields.map((f) => [f, null]));
     if (!text || !text.trim()) return result;
 
-    result.riskRegion = findRiskRegion(text);
-    result.age = findAge(text);
+    const isSmartReach = calculator === "smartReach";
+    const isSmart2 = calculator === "smart2Score";
+    const isScore2OP = calculator === "score2OP";
+    const isLifeCvd2 = calculator === "lifeCvd2";
+    const isScore2Diabetes = calculator === "score2Diabetes";
+    const isDial2 = calculator === "dial2Model";
+
+    if (!isSmartReach) {
+      result.riskRegion = isDial2
+        ? findRiskRegionForDial2(text)
+        : findRiskRegion(text);
+    }
+
+    result.age = findAge(text, ranges);
     result.sex = findSex(text);
     result.isSmoking = findSmoking(text);
-    result.sbp = findSbp(text);
+    result.sbp = findSbp(text, ranges);
 
-    // Decide cholesterol unit: prefer explicit unit, otherwise majority in text, else mmol/L.
     const defaultUnit = P.detectDefaultUnit(text) || "mmol/L";
-
-    // Try line-based parsing first because many lab exports are table-like:
-    // "<label> <value> <unit> [*] <ref-min> <ref-max>".
-    const lineParsed = findCholFromLabLines(text, defaultUnit);
+    const lineParsed = findCholFromLabLines(text, defaultUnit, ranges);
     const total = lineParsed.total.suggestion
       ? lineParsed.total
-      : findChol(text, P.RX_TOTAL_CHOL, P.RANGES.totalCholMmol, P.RANGES.totalCholMg, defaultUnit);
-    const hdl = lineParsed.hdl.suggestion
-      ? lineParsed.hdl
-      : findChol(text, P.RX_HDL, P.RANGES.hdlCholMmol, P.RANGES.hdlCholMg, defaultUnit);
+      : findChol(text, P.RX_TOTAL_CHOL, ranges.totalCholMmol, ranges.totalCholMg, defaultUnit);
+    const hdl = isSmartReach
+      ? { suggestion: null }
+      : (lineParsed.hdl.suggestion
+        ? lineParsed.hdl
+        : findChol(text, P.RX_HDL, ranges.hdlCholMmol, ranges.hdlCholMg, defaultUnit));
     const ldl = lineParsed.ldl.suggestion
       ? lineParsed.ldl
-      : findChol(text, P.RX_LDL, P.RANGES.ldlCholMmol, P.RANGES.ldlCholMg, defaultUnit);
+      : findChol(text, P.RX_LDL, ranges.ldlCholMmol, ranges.ldlCholMg, defaultUnit);
 
-    // Reconcile units: if any explicit unit was found, use that as the form-wide unit.
     const explicitUnit = [total, hdl, ldl].find((x) => x && x.explicitUnit && x.unit)?.unit || null;
     const formUnit = explicitUnit || defaultUnit;
 
@@ -401,8 +1038,35 @@
       };
     }
 
+    if (isScore2OP) {
+      extractScore2OPExtras(text, result, ranges);
+    } else if (isLifeCvd2) {
+      extractLifeCvd2Extras(text, result, ranges);
+    } else if (isScore2Diabetes) {
+      result.ageDiabetes = findAgeDiabetes(text, ranges);
+      extractScore2DiabetesExtras(text, result, ranges);
+    } else if (isDial2) {
+      result.ageDiabetes = findAgeDiabetes(text, ranges);
+      extractDial2Extras(text, result, ranges);
+    } else if (isSmart2) {
+      extractSmart2Extras(text, result, ranges);
+    } else if (isSmartReach) {
+      extractSmartReachExtras(text, result, ranges);
+    }
+
     return result;
   }
 
-  window.UPreventParser = { extractValues, FIELDS };
+  window.UPreventParser = {
+    extractValues,
+    getFields,
+    FIELDS: BASE_FIELDS,
+    BASE_FIELDS,
+    SMART2_FIELDS,
+    SMART_REACH_FIELDS,
+    SCORE2_OP_FIELDS,
+    LIFE_CVD2_FIELDS,
+    SCORE2_DIABETES_FIELDS,
+    DIAL2_FIELDS
+  };
 })();

@@ -1,8 +1,6 @@
-// Routes "fill" requests from the popup to the active SCORE2 tab, and
+// Routes "fill" requests from the popup to the active calculator tab, and
 // handles cross-extension requests (e.g. from Bricks Infused) to open a
 // specific calculator tab and prefill it with a piece of text.
-const SCORE2_URL_RE = /^https:\/\/u-prevent\.(nl|com)\/calculators\/score2/;
-
 const SUPPORTED_CALCULATORS = new Set([
   "score2",
   "score2OP",
@@ -25,8 +23,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   (async () => {
     try {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (!tab?.id || !SCORE2_URL_RE.test(tab.url || "")) {
-        sendResponse({ ok: false, error: "not-on-score2" });
+      if (!tab?.id || !CALCULATOR_URL_RE.test(tab.url || "")) {
+        sendResponse({ ok: false, error: "not-on-calculator" });
         return;
       }
       const response = await chrome.tabs.sendMessage(tab.id, {

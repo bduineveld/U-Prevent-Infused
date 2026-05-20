@@ -69,9 +69,38 @@
   function renderValue(field, value) {
     if (field === "riskRegion") return t(`values.${value}`);
     if (field === "sex")        return t(`values.${value}`);
-    if (field === "isSmoking")  return t(value ? "values.smokerTrue" : "values.smokerFalse");
-    if (field === "cholUnit")   return value;
+    if (field === "isSmoking" || field === "usingMediterraneanDiet" ||
+        field === "diabetesDiagnosis" || field === "heartFailure" ||
+        field === "atrialFibrillation" || field === "usingEze" ||
+        field === "usingBemp" || field === "usingEPA" ||
+        field === "usingGlp1" || field === "usingSglt2") {
+      return t(value ? "values.smokerTrue" : "values.smokerFalse");
+    }
+    if (field === "region") return t(`values.region_${value}`) || String(value);
+    if (field === "cholUnit" || field === "hba1cUnit" || field === "creatininUnit") return value;
+    if (field === "cardiovascularDiseases" && Array.isArray(value)) {
+      return value.map((v) => t(`values.${v}`)).join(", ");
+    }
+    if (field === "statinType") return t(`values.statin_${value}`) || String(value);
+    if (field === "pcsk9") return t(`values.pcsk9_${value}`) || String(value);
+    if (field === "dial2Version") return t(`values.dial2_${value}`) || String(value);
+    if (field === "albuminuria") return t(`values.albuminuria_${value}`) || String(value);
+    if (field === "retinopathy" || field === "insulin") {
+      return t(value ? "values.smokerTrue" : "values.smokerFalse");
+    }
+    if (field === "usingAnticoag") {
+      if (typeof value === "boolean") {
+        return t(value ? "values.smokerTrue" : "values.smokerFalse");
+      }
+      return t(`values.anticoag_${value}`) || String(value);
+    }
+    if (field === "statinDose") return `${value} mg`;
     return String(value);
+  }
+
+  function getActiveFields() {
+    const calc = window.UPreventFill?.detectCalculator?.();
+    return window.UPreventParser.getFields(calc);
   }
 
   // ---------- DOM helpers ----------
@@ -199,7 +228,8 @@
 
   function analyse() {
     const text = (textareaEl?.value || "").trim();
-    lastSuggestions = window.UPreventParser.extractValues(text);
+    const calc = window.UPreventFill?.detectCalculator?.();
+    lastSuggestions = window.UPreventParser.extractValues(text, calc);
     renderPreview();
   }
 
@@ -207,7 +237,7 @@
     if (!previewEl) return;
     previewEl.innerHTML = "";
 
-    const items = window.UPreventParser.FIELDS
+    const items = getActiveFields()
       .map((field) => ({ field, suggestion: lastSuggestions?.[field] }))
       .filter((x) => x.suggestion);
 
