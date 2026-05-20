@@ -193,6 +193,19 @@
     usingSglt2: (v) => setSwitch("usingSglt2Field", v)
   };
 
+  const DIAL2_FILLERS = {
+    ...SCORE2_DIABETES_FILLERS,
+    riskRegion: (v) => clickRadio(RISK_REGION_DIAL2_CY[v] || RISK_REGION_DIAL2_CY.low),
+    dial2Version: (v) => clickRadio(DIAL2_VERSION_CY[v] || DIAL2_VERSION_CY.core),
+    retinopathy: (v) => setSwitch("retinopathyField", v),
+    insulin: (v) => setSwitch("insulinField", v),
+    albuminuria: (v) => clickRadio(ALBUMINURIA_CY[v] || ALBUMINURIA_CY.none),
+    bmiChoice: (v) => clickRadio(v === "calculate" ? "calculateInput" : "directInput"),
+    bmiHeight: (v) => fillNumber("bmiHeightField", v),
+    bmiWeight: (v) => fillNumber("bmiWeightField", v),
+    bmi: (v) => fillNumber("bmiField", v)
+  };
+
   const SMART2_FILLERS = {
     ...sharedFillers,
     usingMediterraneanDiet: (v) => setSwitch("usingMediterraneanDietField", v),
@@ -210,6 +223,7 @@
     usingBemp: (v) => setSwitch("usingBempField", v),
     pcsk9: (v) => clickRadio(PCSK9_CY[v] || PCSK9_CY.none),
     usingAnticoag: (v) => clickRadio(ANTICOAG_CY[v] ?? ANTICOAG_CY[0]),
+    usingColchicine: (v) => setSwitch("usingColchicineField", v),
     usingEPA: (v) => setSwitch("usingEPAField", v)
   };
 
@@ -264,6 +278,15 @@
     "statinType", "statinDose"
   ];
 
+  const ORDER_LIFE_CVD2 = [
+    "riskRegion", "sex", "age", "isSmoking",
+    "usingMediterraneanDiet", "stepCount", "diabetesDiagnosis",
+    "sbp",
+    "cholUnit", "totalCholesterol", "hdlCholesterol", "ldlCholesterol",
+    "statinType", "statinDose",
+    "usingEze", "usingBemp", "usingAnticoag"
+  ];
+
   const ORDER_SCORE2_DIABETES = [
     "riskRegion", "sex", "age", "ageDiabetes", "isSmoking",
     "usingMediterraneanDiet", "stepCount",
@@ -281,7 +304,8 @@
     "cholUnit", "totalCholesterol", "hdlCholesterol", "ldlCholesterol",
     "statinType", "statinDose",
     "usingEze", "usingBemp", "pcsk9", "usingAnticoag", "usingGlp1", "usingSglt2",
-    "retinopathy", "insulin", "albuminuria", "bmi"
+    "retinopathy", "insulin", "albuminuria",
+    "bmiChoice", "bmiHeight", "bmiWeight", "bmi"
   ];
 
   const ORDER_SMART2 = [
@@ -292,7 +316,7 @@
     "hba1cUnit", "hba1c",
     "cholUnit", "totalCholesterol", "hdlCholesterol", "ldlCholesterol",
     "statinType", "statinDose",
-    "usingEze", "usingBemp", "pcsk9", "usingAnticoag", "usingEPA"
+    "usingEze", "usingBemp", "pcsk9", "usingAnticoag", "usingColchicine", "usingEPA"
   ];
 
   const ORDER_SMART_REACH = [
@@ -319,6 +343,7 @@
   const DELAY_AFTER = {
     diabetesDiagnosis: 80,
     dial2Version: 250,
+    bmiChoice: 120,
     statinType: 120,
     statinDose: 80
   };

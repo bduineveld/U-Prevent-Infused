@@ -49,7 +49,11 @@
     "retinopathy": "Retinopathie",
     "insulin": "Insulinegebruik",
     "albuminuria": "Albuminurie",
+    "bmiChoice": "BMI-invoer",
+    "bmiHeight": "Lengte",
+    "bmiWeight": "Gewicht",
     "bmi": "BMI",
+    "usingColchicine": "Colchicine",
     "usingEPA": "Icosapent-ethyl"
   },
   "values": {
@@ -85,6 +89,8 @@
     "anticoag_3": "Ascal + lage dosis DOAC",
     "dial2_core": "Basis",
     "dial2_extended": "Uitgebreid",
+    "bmiChoice_direct": "BMI invoeren",
+    "bmiChoice_calculate": "BMI berekenen (lengte + gewicht)",
     "albuminuria_none": "Geen albuminurie",
     "albuminuria_micro": "Matig verhoogd",
     "albuminuria_macro": "Ernstig verhoogd"

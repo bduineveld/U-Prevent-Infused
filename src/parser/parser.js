@@ -34,6 +34,7 @@
     "usingBemp",
     "pcsk9",
     "usingAnticoag",
+    "usingColchicine",
     "usingEPA"
   ];
 
@@ -134,6 +135,9 @@
     "retinopathy",
     "insulin",
     "albuminuria",
+    "bmiChoice",
+    "bmiHeight",
+    "bmiWeight",
     "bmi"
   ];
 
@@ -347,6 +351,16 @@
   }
 
   function findSmoking(text) {
+    const lab = text.match(P.RX_SMOKER_LABEL);
+    if (lab) {
+      const verdict = lab[1].toLowerCase();
+      const isPositive = ["ja", "wel", "positief", "yes", "+"].includes(verdict);
+      return {
+        value: isPositive,
+        sourceSnippet: snippetAround(text, lab.index, lab[0].length),
+        confidence: 0.95
+      };
+    }
     const neg = text.match(P.RX_SMOKER_NEG);
     if (neg) {
       return {
@@ -463,7 +477,142 @@
         confidence: 0.85
       };
     }
+    const acr = text.match(P.RX_ACR_VALUE);
+    if (acr) {
+      const val = P.toNumber(acr[1]);
+      if (val != null) {
+        let value = "none";
+        if (val >= 300) value = "macro";
+        else if (val >= 30) value = "micro";
+        return {
+          value,
+          sourceSnippet: snippetAround(text, acr.index, acr[0].length),
+          confidence: 0.82
+        };
+      }
+    }
     return null;
+  }
+
+  function findRetinopathy(text) {
+    const neg = text.match(P.RX_RETINOPATHY_NEG);
+    if (neg) {
+      return {
+        value: false,
+        sourceSnippet: snippetAround(text, neg.index, neg[0].length),
+        confidence: 0.9
+      };
+    }
+    const lab = text.match(P.RX_RETINOPATHY_LABEL);
+    if (lab) {
+      const verdict = lab[1].toLowerCase();
+      const isPositive = ["ja", "wel", "positief", "yes", "+"].includes(verdict);
+      return {
+        value: isPositive,
+        sourceSnippet: snippetAround(text, lab.index, lab[0].length),
+        confidence: 0.95
+      };
+    }
+    const pos = text.match(P.RX_RETINOPATHY_POS);
+    if (pos) {
+      return {
+        value: true,
+        sourceSnippet: snippetAround(text, pos.index, pos[0].length),
+        confidence: 0.85
+      };
+    }
+    return null;
+  }
+
+  function findInsulin(text) {
+    const neg = text.match(P.RX_INSULIN_NEG);
+    if (neg) {
+      return {
+        value: false,
+        sourceSnippet: snippetAround(text, neg.index, neg[0].length),
+        confidence: 0.9
+      };
+    }
+    const pos = text.match(P.RX_INSULIN_POS);
+    if (pos) {
+      return {
+        value: true,
+        sourceSnippet: snippetAround(text, pos.index, pos[0].length),
+        confidence: 0.85
+      };
+    }
+    return null;
+  }
+
+  function findHeight(text, ranges) {
+    const m = text.match(P.RX_HEIGHT);
+    if (!m) return null;
+    return makeSuggestion(
+      P.toNumber(m[1]),
+      snippetAround(text, m.index, m[0].length),
+      0.88,
+      ranges.bmiHeight
+    );
+  }
+
+  function findWeight(text, ranges) {
+    const m = text.match(P.RX_WEIGHT);
+    if (!m) return null;
+    return makeSuggestion(
+      P.toNumber(m[1]),
+      snippetAround(text, m.index, m[0].length),
+      0.88,
+      ranges.bmiWeight
+    );
+  }
+
+  function findBmiBundle(text, ranges) {
+    const height = findHeight(text, ranges);
+    const weight = findWeight(text, ranges);
+    const direct = (() => {
+      const m = text.match(P.RX_BMI_LABEL);
+      if (!m) return null;
+      return makeSuggestion(
+        P.toNumber(m[1]),
+        snippetAround(text, m.index, m[0].length),
+        0.88,
+        ranges.bmi
+      );
+    })();
+
+    if (height && weight) {
+      const h = height.value / 100;
+      const bmiCalc = Math.round((weight.value / (h * h)) * 10) / 10;
+      const bmiSuggestion = makeSuggestion(
+        bmiCalc,
+        `berekend: ${weight.value} kg / (${height.value} cm)²`,
+        0.75,
+        ranges.bmi
+      );
+      return {
+        bmiChoice: {
+          value: "calculate",
+          sourceSnippet: "lengte + gewicht",
+          confidence: 0.85
+        },
+        bmiHeight: height,
+        bmiWeight: weight,
+        bmi: bmiSuggestion
+      };
+    }
+
+    if (direct) {
+      return {
+        bmiChoice: {
+          value: "direct",
+          sourceSnippet: direct.sourceSnippet,
+          confidence: 0.9
+        },
+        bmi: direct
+      };
+    }
+
+    return {};
   }
 
   function findDial2Version(text, partialResult) {
@@ -477,7 +626,9 @@
       partialResult?.retinopathy ||
       partialResult?.insulin ||
       partialResult?.albuminuria ||
-      partialResult?.bmi;
+      partialResult?.bmi ||
+      partialResult?.bmiHeight ||
+      partialResult?.bmiWeight;
     if (hasExtended) {
       return {
         value: "extended",
@@ -486,17 +637,6 @@
       };
     }
     return null;
-  }
-
-  function findBmi(text, ranges) {
-    const m = text.match(P.RX_BMI_LABEL);
-    if (!m) return null;
-    return makeSuggestion(
-      P.toNumber(m[1]),
-      snippetAround(text, m.index, m[0].length),
-      0.88,
-      ranges.bmi
-    );
   }
 
   function parseCholLine(line, labelRe, mmolRange, mgRange, defaultUnit) {
@@ -579,6 +719,16 @@
   // ---------- SMART2-specific extractors ----------
 
   function findMediterraneanDiet(text) {
+    const lab = text.match(P.RX_MED_DIET_LABEL);
+    if (lab) {
+      const verdict = lab[1].toLowerCase();
+      const isPositive = ["ja", "wel", "positief", "yes", "+"].includes(verdict);
+      return {
+        value: isPositive,
+        sourceSnippet: snippetAround(text, lab.index, lab[0].length),
+        confidence: 0.95
+      };
+    }
     const m = text.match(P.RX_MED_DIET_POS);
     if (!m) return null;
     return {
@@ -619,14 +769,18 @@
       { key: "cerebrovascularDisease", rx: P.RX_CEREBRO },
       { key: "peripheralArteryDisease", rx: P.RX_PERIPHERAL }
     ];
-    if (includeAortic) {
-      checks.push({ key: "aorticAneurysm", rx: P.RX_AORTIC });
-    }
     for (const { key, rx } of checks) {
       const m = text.match(rx);
       if (m) {
         found.push(key);
         snippets.push(m[0]);
+      }
+    }
+    if (includeAortic && !text.match(P.RX_AORTIC_NEG)) {
+      const aortic = text.match(P.RX_AORTIC_POS);
+      if (aortic) {
+        found.push("aorticAneurysm");
+        snippets.push(aortic[0]);
       }
     }
     if (!found.length) return null;
@@ -702,6 +856,19 @@
     };
   }
 
+  const STATIN_DOSE_OPTIONS = [5, 10, 20, 40, 80];
+
+  function snapStatinDose(value) {
+    if (value == null || !Number.isFinite(value)) return null;
+    let best = STATIN_DOSE_OPTIONS[0];
+    let bestDist = Math.abs(value - best);
+    for (const opt of STATIN_DOSE_OPTIONS) {
+      const d = Math.abs(value - opt);
+      if (d < bestDist) { best = opt; bestDist = d; }
+    }
+    return best;
+  }
+
   function findStatin(text) {
     const none = text.match(P.RX_STATIN_NONE);
     if (none) {
@@ -719,10 +886,22 @@
     const drugKey = STATIN_DRUG_MAP[drug[1].toLowerCase()];
     if (!drugKey) return null;
 
-    const doseMatch = text.match(P.RX_STATIN_DOSE);
+    // Try drug-first form ("simvastatine 20 mg") and dose-first form
+    // ("20 mg simvastatine"); use whichever hits.
+    const after = text.match(P.RX_STATIN_DOSE_AFTER);
+    const before = text.match(P.RX_STATIN_DOSE_BEFORE);
+    const doseMatch = after || before;
     let dose = null;
     if (doseMatch) {
-      dose = makeSuggestion(+doseMatch[1], snippetAround(text, doseMatch.index, doseMatch[0].length), 0.85);
+      const raw = +doseMatch[1];
+      const snapped = snapStatinDose(raw);
+      if (snapped != null) {
+        dose = makeSuggestion(
+          snapped,
+          snippetAround(text, doseMatch.index, doseMatch[0].length),
+          snapped === raw ? 0.9 : 0.7
+        );
+      }
     }
 
     return {
@@ -764,14 +943,33 @@
   }
 
   function findAnticoag(text) {
-    if (text.match(P.RX_ASPIRIN_DOAC)) {
-      return { value: 3, sourceSnippet: "Ascal + DOAC", confidence: 0.85 };
+    const aspirin = text.match(P.RX_ASPIRIN);
+    const doac = text.match(P.RX_DOAC);
+    const p2y12 = text.match(P.RX_P2Y12);
+
+    if (text.match(P.RX_ASPIRIN_DOAC) || (aspirin && doac)) {
+      const ref = text.match(P.RX_ASPIRIN_DOAC) || aspirin;
+      return {
+        value: 3,
+        sourceSnippet: snippetAround(text, ref.index, ref[0].length),
+        confidence: 0.85
+      };
     }
-    if (text.match(P.RX_DAPT)) {
-      return { value: 2, sourceSnippet: "DAPT", confidence: 0.85 };
+    if (text.match(P.RX_DAPT) || (aspirin && p2y12)) {
+      const ref = text.match(P.RX_DAPT) || aspirin;
+      return {
+        value: 2,
+        sourceSnippet: snippetAround(text, ref.index, ref[0].length),
+        confidence: 0.85
+      };
     }
-    if (text.match(P.RX_ASPIRIN)) {
-      return { value: 1, sourceSnippet: "Ascal/aspirine", confidence: 0.8 };
+    if (aspirin || p2y12) {
+      const ref = aspirin || p2y12;
+      return {
+        value: 1,
+        sourceSnippet: snippetAround(text, ref.index, ref[0].length),
+        confidence: 0.8
+      };
     }
     return null;
   }
@@ -785,7 +983,13 @@
         confidence: 0.85
       };
     }
-    const pos = text.match(P.RX_ANTICOAG_SWITCH_POS);
+    const pos =
+      text.match(P.RX_ANTICOAG_SWITCH_POS) ||
+      text.match(P.RX_ASPIRIN) ||
+      text.match(P.RX_P2Y12) ||
+      text.match(P.RX_DOAC) ||
+      text.match(P.RX_DAPT) ||
+      text.match(P.RX_ASPIRIN_DOAC);
     if (pos) {
       return {
         value: true,
@@ -902,6 +1106,7 @@
     result.usingBemp = findBoolMed(text, P.RX_BEMP);
     result.pcsk9 = findPcsk9(text);
     result.usingAnticoag = findAnticoag(text);
+    result.usingColchicine = findBoolMed(text, P.RX_COLCHICINE);
     result.usingEPA = findBoolMed(text, P.RX_EPA);
   }
 
@@ -915,6 +1120,13 @@
       result.statinType = statin.type;
       result.statinDose = statin.dose;
     }
+  }
+
+  function extractLifeCvd2Extras(text, result, ranges) {
+    extractScore2OPExtras(text, result, ranges);
+    result.usingEze = findBoolMed(text, P.RX_EZE);
+    result.usingBemp = findBoolMed(text, P.RX_BEMP);
+    result.usingAnticoag = findAnticoagSwitch(text);
   }
 
   function extractScore2DiabetesExtras(text, result, ranges) {
@@ -944,10 +1156,14 @@
 
   function extractDial2Extras(text, result, ranges) {
     extractScore2DiabetesExtras(text, result, ranges);
-    result.retinopathy = findBoolMed(text, P.RX_RETINOPATHY);
-    result.insulin = findBoolMed(text, P.RX_INSULIN);
+    result.retinopathy = findRetinopathy(text);
+    result.insulin = findInsulin(text);
     result.albuminuria = findAlbuminuria(text);
-    result.bmi = findBmi(text, ranges);
+    const bmiBundle = findBmiBundle(text, ranges);
+    if (bmiBundle.bmiChoice) result.bmiChoice = bmiBundle.bmiChoice;
+    if (bmiBundle.bmiHeight) result.bmiHeight = bmiBundle.bmiHeight;
+    if (bmiBundle.bmiWeight) result.bmiWeight = bmiBundle.bmiWeight;
+    if (bmiBundle.bmi) result.bmi = bmiBundle.bmi;
     result.dial2Version = findDial2Version(text, result);
   }
 

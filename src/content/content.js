@@ -73,7 +73,8 @@
         field === "diabetesDiagnosis" || field === "heartFailure" ||
         field === "atrialFibrillation" || field === "usingEze" ||
         field === "usingBemp" || field === "usingEPA" ||
-        field === "usingGlp1" || field === "usingSglt2") {
+        field === "usingGlp1" || field === "usingSglt2" ||
+        field === "usingColchicine") {
       return t(value ? "values.smokerTrue" : "values.smokerFalse");
     }
     if (field === "region") return t(`values.region_${value}`) || String(value);
@@ -84,6 +85,7 @@
     if (field === "statinType") return t(`values.statin_${value}`) || String(value);
     if (field === "pcsk9") return t(`values.pcsk9_${value}`) || String(value);
     if (field === "dial2Version") return t(`values.dial2_${value}`) || String(value);
+    if (field === "bmiChoice") return t(`values.bmiChoice_${value}`) || String(value);
     if (field === "albuminuria") return t(`values.albuminuria_${value}`) || String(value);
     if (field === "retinopathy" || field === "insulin") {
       return t(value ? "values.smokerTrue" : "values.smokerFalse");

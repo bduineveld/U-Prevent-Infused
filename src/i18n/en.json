@@ -48,7 +48,11 @@
     "retinopathy": "Retinopathy",
     "insulin": "Insulin use",
     "albuminuria": "Albuminuria",
+    "bmiChoice": "BMI entry",
+    "bmiHeight": "Height",
+    "bmiWeight": "Weight",
     "bmi": "BMI",
+    "usingColchicine": "Colchicine",
     "usingEPA": "Icosapent ethyl"
   },
   "values": {
@@ -84,6 +88,8 @@
     "anticoag_3": "Aspirin + low-dose DOAC",
     "dial2_core": "Core",
     "dial2_extended": "Extended",
+    "bmiChoice_direct": "Enter BMI",
+    "bmiChoice_calculate": "Calculate BMI (height + weight)",
     "albuminuria_none": "No albuminuria",
     "albuminuria_micro": "Moderately increased",
     "albuminuria_macro": "Severely increased"
