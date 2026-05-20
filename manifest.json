@@ -1,5 +1,6 @@
 {
   "manifest_version": 3,
+  "key": "MD8BIjANCgYJKj9IPz8NCgEBAQUAAz8BDwAwPwENCgI/AQEAPwU/Pz8/Pz8/Qj9bcj8/P3gDXXVeXD8/Pz8oPz9nfloCFXQ/PzduYkM/Xz8/Pz9iPyscCz4sPx9vcT8/Pz8/Wn0EPz8/Qz8xJj8/Pz8jLjAmDQogP0hdfVc/YD8/DQoQPz8/EnlPRT9/Pz89Pz8/JnY/Hz8VPkssPwAlP0BMP0w/Qz8eDj8/aD8/az8/PyE/P2c/P3cBdj8/OE4UPxQdD3IoV0oDZD8/F3g/X3liPy5QMD8/NQMqUD8/ED9FMz8/PwJbPzwhPz8/bT8/Py8/LnIlOT9VPz9OPyo/Ylc/Pz8/PyA/Pz8/Lz9+fj8rP04/cTdIaz8sZz8/Wj8/PyI/bz8/AgMBAAENCg==",
   "name": "U-Prevent Infused",
   "version": "0.3.0",
   "version_name": "v0.3.0 20-05-2026",
@@ -31,8 +32,7 @@
   "externally_connectable": {
     "ids": [
       "ebannlcfcakhaekmbeogkphbijghepbe",
-      "hildbbpocdpacffenmahdicfmgiahobf",
-      "maggacdmiigkoockdjdekdkflfochgbl"
+      "mogkemhemedhcmoopdlfdjklgjlhgmnp"
     ]
   },
   "content_scripts": [

@@ -313,7 +313,10 @@
   const RX_ALBUMINURIA_NONE = /\b(?:geen\s+albuminurie|no\s+albuminuria|normale\s+albuminurie|albuminurie\s*-(?!\d)|albuminurie\s*[:=]\s*(?:nee|geen|no|none))\b/i;
   const RX_ALBUMINURIA_MACRO = /\b(?:macroalbuminurie|macro[-\s]?albuminuria|ernstig\s+verhoogde?\s+albuminurie|albuminurie\s*ernstig|ernstig\s+verhoogd)\b/i;
   const RX_ALBUMINURIA_MICRO = /\b(?:microalbuminurie|micro[-\s]?albuminuria|matig\s+verhoogde?\s+albuminurie|albuminurie\s*matig|matig\s+verhoogd|ACR\s*>\s*30)\b/i;
-  const RX_ACR_VALUE = /\b(?:ACR|UACR|albumine[-\s]?creatinine\s+ratio|albumin[-\s]?creatinine)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*(?:mg\/?g|mg\/g|mg\/mmol)?\b/i;
+  // ACR value with unit capture. Both mg/g (US standard) and mg/mmol (NL/UK
+  // standard) are common — they differ by a factor of ~8.84 — so we must
+  // capture the unit to choose the right thresholds.
+  const RX_ACR_VALUE = /\b(?:ACR|UACR|albumine[-\s]?creatinine\s+ratio|albumin[-\s]?creatinine)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*(mg\/?g|mg\/?mmol)?\b/i;
   const RX_BMI_LABEL = /\bBMI\s*[:=]?\s*(\d+(?:[.,]\d+)?)\b/i;
   const RX_HEIGHT = /\b(?:lengte|height)\s*[:=]?\s*(\d{2,3})(?:[.,]\d+)?\s*(?:cm)?\b/i;
   const RX_WEIGHT = /\b(?:gewicht|weight)\s*[:=]?\s*(\d{2,3})(?:[.,]\d+)?\s*(?:kg)?\b/i;

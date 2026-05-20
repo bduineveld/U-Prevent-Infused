@@ -486,15 +486,32 @@
     }
     const acr = text.match(P.RX_ACR_VALUE);
     if (acr) {
-      const val = P.toNumber(acr[1]);
-      if (val != null) {
+      const raw = P.toNumber(acr[1]);
+      if (raw != null) {
+        const unitRaw = (acr[2] || "").toLowerCase().replace(/\s/g, "");
+        // Resolve unit. Order: explicit > magnitude heuristic > NL default.
+        // Magnitude heuristic: ACR values ≥ ~50 are almost always mg/g.
+        let unit;
+        if (unitRaw.includes("mmol")) unit = "mg/mmol";
+        else if (unitRaw.includes("g")) unit = "mg/g";
+        else if (raw >= 50) unit = "mg/g";
+        else unit = "mg/mmol";
+        // Drempels per U-Prevent tooltip (niet via ×8.84 converteren — die
+        // grenzen wijken af: 30 mg/g ≠ 3 mg/mmol, 300 mg/g ≠ 30 mg/mmol).
+        // Geen: <30 mg/g of <3 mg/mmol | Matig: 30–300 mg/g of 3–30 mg/mmol
+        // | Ernstig: >300 mg/g of >30 mg/mmol
         let value = "none";
-        if (val >= 300) value = "macro";
-        else if (val >= 30) value = "micro";
+        if (unit === "mg/mmol") {
+          if (raw > 30) value = "macro";
+          else if (raw >= 3) value = "micro";
+        } else {
+          if (raw > 300) value = "macro";
+          else if (raw >= 30) value = "micro";
+        }
         return {
           value,
           sourceSnippet: snippetAround(text, acr.index, acr[0].length),
-          confidence: 0.82
+          confidence: unitRaw ? 0.85 : 0.7
         };
       }
     }

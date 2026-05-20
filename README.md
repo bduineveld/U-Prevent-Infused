@@ -88,33 +88,49 @@ externe API-calls. De extensie slaat ook zelf geen tekst of waarden op.
   unit-toggle gezet.
 - Geen LLM-fallback (kan later toegevoegd worden voor zeer vrije tekst).
 
-## Bricks Infused integratie (CVRM)
+## Bricks Infused integratie
 
-Wanneer **Bricks Infused** ook geïnstalleerd is, kan die via een nieuwe
-`CVRM`-snelkoppeling in de patiëntbalk een tekstblob met CVRM-relevante data
-(systolische / diastolische bloeddruk, en in de toekomst meer) automatisch naar
-deze extensie sturen. Bricks roept dan `uprevent.openAndFill` aan, wij openen
-de juiste calculator-pagina en het bestaande modal verschijnt direct
-voor-ingevuld.
+Wanneer **Bricks Infused** ook geïnstalleerd is, kan die via een
+`U-PRE`-snelkoppeling in de patiëntbalk relevante dossier-data (bloeddruk,
+lipiden, HbA1c, eGFR, creatinine, BMI, ACR, episoden en chronische medicatie)
+automatisch naar deze extensie sturen. Bricks roept dan `uprevent.openAndFill`
+aan, wij openen de juiste calculator-pagina en het bestaande modal verschijnt
+direct voor-ingevuld.
 
 **Eenmalige setup (developer mode):**
 
 1. Laad beide extensies in `chrome://extensions`.
 2. Kopieer het ID van **U-Prevent Infused** en plak het in
-   `Bricks Infused/background.js` -> constante `UPREVENT_EXT_ID`.
+   `Bricks Infused/background.js` -> constante `UPREVENT_EXT_IDS_DEV`
+   (een array — voeg toe naast de bestaande dev-ID's).
 3. Kopieer het ID van **Bricks Infused** en plak het in
-   `U-Prevent Infused/manifest.json` -> `externally_connectable.ids`
-   (vervang `BRICKS_INFUSED_EXTENSION_ID_PLACEHOLDER`).
+   `U-Prevent Infused/manifest.json` -> `externally_connectable.ids`.
 4. Herlaad beide extensies.
-5. In Bricks Options: zet **U-Prevent CVRM integratie** aan.
+5. In Bricks Options: zet **U-Prevent risicocalculatoren** aan.
 
 **Tip:** voor stabiele IDs tussen herinstallaties kun je een `"key"`-veld in
 beide `manifest.json`-bestanden toevoegen (gegenereerd uit de public key van de
-extensie). Voor productie via de Chrome Web Store zijn de IDs vanzelf stabiel.
+extensie). Voor productie via de Chrome Web Store / Edge Add-ons zijn de IDs
+vanzelf stabiel.
 
 **Privacy / permissies:** geen extra Chrome-permissies nodig. De
 cross-extension communicatie loopt uitsluitend via `externally_connectable`
 (beide kanten moeten elkaars ID expliciet whitelisten) en wordt alleen
-getriggerd door een gebruikersklik op de CVRM-snelkoppeling. Er gaat geen
+getriggerd door een gebruikersklik op de U-PRE-snelkoppeling. Er gaat geen
 patiëntdata over het netwerk; alleen de geselecteerde tekstblob wordt naar deze
 extensie gestuurd, die hem lokaal door de bestaande parser haalt.
+
+## Release-checklist (voor upload naar de Edge Add-ons store)
+
+Vóór je een nieuwe versie naar de store stuurt:
+
+1. **`manifest.json` → `externally_connectable.ids`**: verwijder dev-ID's en
+   houd alleen het officiële Bricks Infused store-ID over
+   (`ebannlcfcakhaekmbeogkphbijghepbe`).    Dev-ID die nu nog in de array staat en eruit moet:
+   - `mogkemhemedhcmoopdlfdjklgjlhgmnp`
+2. **`Bricks Infused/background.js` → `UPREVENT_EXT_IDS_DEV`**: maak deze
+   array leeg (`[]`) vóór upload van de Bricks-extensie naar de store (nu:
+   `hdneeeaikfhphigcmjcfppkclpoglhfb`).
+3. Bump `version` en `version_name` in beide `manifest.json`-bestanden.
+4. Test in een fresh Edge-profiel of de cross-extension messaging werkt
+   met alleen de store-versies geïnstalleerd.
